@@ -1,4 +1,4 @@
-package com.example.template.flutter_template_project
+package com.hikuzawa.focus_sound_mixer
 
 import io.flutter.embedding.android.FlutterActivity
 
