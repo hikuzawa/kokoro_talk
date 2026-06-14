@@ -31,7 +31,11 @@ jobs:
           channel: 'stable'
           cache: true
 
-      # 4. 依存パッケージの解決
+      # 4. Swift Package Managerを無効化（CocoaPodsへの強制）
+      - name: Disable Swift Package Manager
+        run: flutter config --no-enable-swift-package-manager
+
+      # 5. 依存パッケージの解決
       - name: Install dependencies
         run: flutter pub get
 
