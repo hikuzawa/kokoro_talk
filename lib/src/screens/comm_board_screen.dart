@@ -165,15 +165,15 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
   /// センテンスバーの構築
   Widget _buildSentenceBar() {
     return Container(
-      margin: const EdgeInsets.all(12),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      margin: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: const Color(0xFFF1F2F6), // トレイのような少し暗めの凹んだ背景色
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(color: Colors.grey.shade300, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withOpacity(0.04),
             blurRadius: 8,
             offset: const Offset(0, 4),
           )
@@ -189,7 +189,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
                   ? Center(
                       child: Text(
                         'カードをタップしてね',
-                        style: TextStyle(color: Colors.grey.shade400, fontSize: 16),
+                        style: TextStyle(color: Colors.grey.shade400, fontSize: 16, fontFamily: 'Quicksand', fontWeight: FontWeight.bold),
                       ),
                     )
                   : ListView.builder(
@@ -202,19 +202,25 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
                           margin: const EdgeInsets.symmetric(horizontal: 4),
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: catColor.withOpacity(0.3),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: catColor, width: 1.5),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: catColor, width: 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.03),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              )
+                            ],
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // プレビュー画像（画像がない場合やプリセットの場合は適宜代替）
                               _buildCardImage(card, size: 40),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: 8),
                               Text(
                                 card.name,
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AuraTheme.pastelTextPrimary),
                               ),
                             ],
                           ),
@@ -229,28 +235,39 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
             height: 50,
             width: 1.5,
             color: Colors.grey.shade300,
-            margin: const EdgeInsets.symmetric(horizontal: 8),
+            margin: const EdgeInsets.symmetric(horizontal: 12),
           ),
 
           // 再生ボタン
-          IconButton(
-            icon: const Icon(Icons.volume_up, color: Colors.blueAccent, size: 32),
-            onPressed: _sentenceCards.isEmpty ? null : _speakSentence,
+          _Toy3dButton(
+            icon: Icons.volume_up,
+            baseColor: const Color(0xFFD2F1D2),
+            shadowColor: const Color(0xFF81C784),
+            size: 52,
             tooltip: 'おしゃべりする',
+            onPressed: _sentenceCards.isEmpty ? null : _speakSentence,
           ),
+          const SizedBox(width: 8),
           
           // 1つ削除ボタン
-          IconButton(
-            icon: const Icon(Icons.backspace, color: Colors.orangeAccent, size: 28),
-            onPressed: _sentenceCards.isEmpty ? null : _removeLastCard,
+          _Toy3dButton(
+            icon: Icons.backspace,
+            baseColor: const Color(0xFFFFEAA7),
+            shadowColor: const Color(0xFFFBC02D),
+            size: 52,
             tooltip: '1つもどす',
+            onPressed: _sentenceCards.isEmpty ? null : _removeLastCard,
           ),
+          const SizedBox(width: 8),
 
           // クリアボタン
-          IconButton(
-            icon: const Icon(Icons.delete_forever, color: Colors.redAccent, size: 28),
-            onPressed: _sentenceCards.isEmpty ? null : _clearSentence,
+          _Toy3dButton(
+            icon: Icons.delete_forever,
+            baseColor: const Color(0xFFFFD1D1),
+            shadowColor: const Color(0xFFE57373),
+            size: 52,
             tooltip: 'ぜんぶけす',
+            onPressed: _sentenceCards.isEmpty ? null : _clearSentence,
           ),
         ],
       ),
@@ -261,25 +278,28 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
   Widget _buildCategoryTabBar() {
     return Container(
       color: Colors.transparent,
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: TabBar(
         controller: _tabController,
         isScrollable: false,
-        indicatorColor: _getCategoryColor(_categories[_tabController.index]),
-        indicatorWeight: 4,
+        indicatorColor: Colors.transparent, // デフォルトのインジケータは非表示
+        dividerColor: Colors.transparent,
         labelColor: Colors.black87,
         unselectedLabelColor: Colors.grey,
-        labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, fontFamily: 'Quicksand'),
         tabs: _categories.map((category) {
           final color = _getCategoryColor(category);
+          final isSelected = _tabController.index == _categories.indexOf(category);
           return Tab(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: _tabController.index == _categories.indexOf(category)
-                    ? color.withOpacity(0.3)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
+                color: isSelected ? color.withOpacity(0.3) : Colors.white.withOpacity(0.5),
+                borderRadius: BorderRadius.circular(30), // カプセル型
+                border: Border.all(
+                  color: isSelected ? color : Colors.grey.shade300,
+                  width: 2,
+                ),
               ),
               child: Text(category),
             ),
@@ -295,7 +315,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
 
     if (cards.isEmpty) {
       return const Center(
-        child: Text('まだカードがありません。「せってい」からカードをつくれますよ。'),
+        child: Text('まだカードがありません。「せってい」からカードをつくれますよ。', style: TextStyle(fontFamily: 'Quicksand')),
       );
     }
 
@@ -307,41 +327,16 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
         crossAxisCount: 2, // タップしやすい大きなサイズにするため2列に
         crossAxisSpacing: 16,
         mainAxisSpacing: 16,
-        childAspectRatio: 1.1,
+        childAspectRatio: 1.05,
       ),
       itemCount: cards.length,
       itemBuilder: (context, index) {
         final card = cards[index];
-        return InkWell(
+        return _TactileCard(
+          card: card,
+          categoryColor: catColor,
+          imageWidget: _buildCardImage(card, size: 80),
           onTap: () => _onCardTap(card),
-          borderRadius: BorderRadius.circular(16),
-          child: Card(
-            elevation: 2,
-            color: catColor.withOpacity(0.15),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: catColor, width: 2),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // カード画像
-                  Expanded(
-                    child: _buildCardImage(card, size: 80),
-                  ),
-                  const SizedBox(height: 8),
-                  // カード名
-                  Text(
-                    card.name,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          ),
         );
       },
     );
@@ -373,7 +368,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
       // ファイルの読み込み失敗でクラッシュしないようエラーハンドラを指定
       try {
         return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(16), // 丸みを増やす
           child: Image.file(
             File(card.imagePath),
             width: size,
@@ -388,5 +383,133 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
         return Icon(Icons.broken_image, size: size * 0.6, color: Colors.red.shade300);
       }
     }
+  }
+}
+
+// =====================================================================
+// Soft Tactile (柔らかい触感) 専用のカスタムコンポーネント
+// =====================================================================
+
+/// おもちゃ風の立体的な 3D 凹凸ボタン
+class _Toy3dButton extends StatefulWidget {
+  final IconData icon;
+  final Color baseColor;
+  final Color shadowColor;
+  final double size;
+  final VoidCallback? onPressed;
+  final String tooltip;
+
+  const _Toy3dButton({
+    required this.icon,
+    required this.baseColor,
+    required this.shadowColor,
+    required this.size,
+    this.onPressed,
+    required this.tooltip,
+  });
+
+  @override
+  State<_Toy3dButton> createState() => _Toy3dButtonState();
+}
+
+class _Toy3dButtonState extends State<_Toy3dButton> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isEnabled = widget.onPressed != null;
+    final color = isEnabled ? widget.baseColor : Colors.grey.shade200;
+    final sColor = isEnabled ? widget.shadowColor : Colors.grey.shade300;
+
+    return GestureDetector(
+      onTapDown: isEnabled ? (_) => setState(() => _isPressed = true) : null,
+      onTapUp: isEnabled ? (_) {
+        setState(() => _isPressed = false);
+        widget.onPressed?.call();
+      } : null,
+      onTapCancel: isEnabled ? () => setState(() => _isPressed = false) : null,
+      child: Tooltip(
+        message: widget.tooltip,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 60),
+          width: widget.size,
+          height: widget.size,
+          transform: _isPressed 
+              ? Matrix4.translationValues(0, 4, 0) // 押したときに沈む
+              : Matrix4.identity(),
+          decoration: AuraTheme.get3dButtonDecoration(
+            baseColor: color,
+            shadowColor: sColor,
+            isPressed: _isPressed,
+          ),
+          child: Icon(
+            widget.icon,
+            color: isEnabled ? AuraTheme.pastelTextPrimary : Colors.grey.shade400,
+            size: widget.size * 0.55,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 押したときに「少し縮む（squishy）」柔らかい絵カード
+class _TactileCard extends StatefulWidget {
+  final CardModel card;
+  final Color categoryColor;
+  final VoidCallback onTap;
+  final Widget imageWidget;
+
+  const _TactileCard({
+    required this.card,
+    required this.categoryColor,
+    required this.onTap,
+    required this.imageWidget,
+  });
+
+  @override
+  State<_TactileCard> createState() => _TactileCardState();
+}
+
+class _TactileCardState extends State<_TactileCard> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) {
+        setState(() => _isPressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _isPressed = false),
+      child: AnimatedScale(
+        scale: _isPressed ? 0.94 : 1.0, // ぷにっと縮む
+        duration: const Duration(milliseconds: 80),
+        child: Container(
+          decoration: AuraTheme.softTactileCardDecoration(widget.categoryColor),
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(
+                child: widget.imageWidget,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                widget.card.name,
+                style: const TextStyle(
+                  fontFamily: 'Quicksand',
+                  fontSize: 18, 
+                  fontWeight: FontWeight.bold, 
+                  color: AuraTheme.pastelTextPrimary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

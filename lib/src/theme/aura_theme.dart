@@ -125,7 +125,7 @@ class AuraTheme {
     border: Border.all(color: Colors.white.withOpacity(0.08), width: 1),
   );
 
-  // --- こころトーク用 パステル調テーマ定義 ---
+  // --- こころトーク用 パステル調テーマ定義 (Soft Tactile / Kokoro Design System) ---
   static const Color pastelBackground = Color(0xFFFAF8F5); // 目に優しいアイボリー
   static const Color pastelSurface = Color(0xFFFFFFFF);
   static const Color pastelTextPrimary = Color(0xFF2C3E50); // 穏やかなダークブルーグレー
@@ -137,6 +137,47 @@ class AuraTheme {
   static const Color categoryFoodColor = Color(0xFFFFEAA7); // ペールイエロー
   static const Color categoryActionColor = Color(0xFFD2F1D2); // ペールグリーン
   static const Color categoryPlaceColor = Color(0xFFD1E8FF); // ペールブルー
+
+  // Soft Tactile 用のデコレーション定義
+  static BoxDecoration softTactileCardDecoration(Color baseColor) {
+    return BoxDecoration(
+      color: baseColor.withOpacity(0.15),
+      borderRadius: BorderRadius.circular(24), // ぷっくりとした大きめの丸み
+      border: Border.all(color: baseColor, width: 2),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withOpacity(0.04),
+          blurRadius: 16,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    );
+  }
+
+  // おもちゃ風 3D ボタン用の立体シャドウ装飾
+  static BoxDecoration get3dButtonDecoration({
+    required Color baseColor,
+    required Color shadowColor,
+    bool isPressed = false,
+  }) {
+    return BoxDecoration(
+      color: baseColor,
+      borderRadius: BorderRadius.circular(32),
+      boxShadow: isPressed
+          ? []
+          : [
+              BoxShadow(
+                color: shadowColor,
+                offset: const Offset(0, 4), // 押し込み感のある3D厚み
+              ),
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 4),
+              ),
+            ],
+    );
+  }
 
   static ThemeData getPastelTheme(BuildContext context) {
     return ThemeData(
@@ -152,19 +193,19 @@ class AuraTheme {
       ),
       cardTheme: CardThemeData(
         color: pastelSurface,
-        elevation: 3,
-        shadowColor: Colors.black.withOpacity(0.05),
+        elevation: 0, // Soft Tactile ではフラット＋カスタムBoxShadowで管理するため、デフォルト影はオフ
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(24), // 24px のぷっくりした角丸
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(24),
           ),
           textStyle: const TextStyle(
+            fontFamily: 'Quicksand',
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -172,20 +213,24 @@ class AuraTheme {
       ),
       textTheme: const TextTheme(
         headlineMedium: TextStyle(
+          fontFamily: 'Quicksand',
           fontSize: 24,
           fontWeight: FontWeight.bold,
           color: pastelTextPrimary,
         ),
         titleLarge: TextStyle(
+          fontFamily: 'Quicksand',
           fontSize: 20,
           fontWeight: FontWeight.bold,
           color: pastelTextPrimary,
         ),
         bodyLarge: TextStyle(
+          fontFamily: 'Quicksand',
           fontSize: 18, // 子どもでも見やすいように大きめ
           color: pastelTextPrimary,
         ),
         bodyMedium: TextStyle(
+          fontFamily: 'Quicksand',
           fontSize: 16,
           color: pastelTextSecondary,
         ),

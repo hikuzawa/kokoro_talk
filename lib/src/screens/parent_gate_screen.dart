@@ -122,14 +122,8 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
                 // 決定ボタン
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).primaryColor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                    ),
+                  child: _GateSubmitButton(
                     onPressed: _inputAnswer.isEmpty ? null : _submit,
-                    child: const Text('OK (すすむ)', style: TextStyle(fontSize: 18)),
                   ),
                 ),
               ],
@@ -155,32 +149,167 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
           children: row.map((key) {
             return Padding(
               padding: const EdgeInsets.all(6.0),
-              child: SizedBox(
-                width: 70,
-                height: 70,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: key == 'C' || key == '⌫' 
-                        ? Colors.grey.shade300 
-                        : Colors.white,
-                    foregroundColor: Colors.black87,
-                    elevation: 1,
-                    padding: EdgeInsets.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  onPressed: () => _onKeyPress(key),
-                  child: Text(
-                    key,
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                  ),
-                ),
+              child: _GateKeypadButton(
+                label: key,
+                onPressed: () => _onKeyPress(key),
               ),
             );
           }).toList(),
         );
       }).toList(),
+    );
+  }
+}
+
+// =====================================================================
+// Soft Tactile (柔らかい触感) 専用のカスタムコンポーネント
+// =====================================================================
+
+class _GateKeypadButton extends StatefulWidget {
+  final String label;
+  final VoidCallback onPressed;
+
+  const _GateKeypadButton({
+    required this.label,
+    required this.onPressed,
+  });
+
+  @override
+  State<_GateKeypadButton> createState() => _GateKeypadButtonState();
+}
+
+class _GateKeypadButtonState extends State<_GateKeypadButton> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final isSpecial = widget.label == 'C' || widget.label == '⌫';
+    final Color baseColor = isSpecial ? const Color(0xFFFFEAA7) : Colors.white;
+    final Color shadowColor = isSpecial ? const Color(0xFFFBC02D) : Colors.grey.shade300;
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) {
+        setState(() => _isPressed = false);
+        widget.onPressed();
+      },
+      onTapCancel: () => setState(() => _isPressed = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 60),
+        width: 70,
+        height: 70,
+        transform: _isPressed 
+            ? Matrix4.translationValues(0, 4, 0)
+            : Matrix4.identity(),
+        decoration: BoxDecoration(
+          color: baseColor,
+          borderRadius: BorderRadius.circular(20), // ぷっくりした角丸
+          border: Border.all(
+            color: isSpecial ? const Color(0xFFFBC02D).withOpacity(0.5) : Colors.grey.shade300,
+            width: 1.5,
+          ),
+          boxShadow: _isPressed
+              ? []
+              : [
+                  BoxShadow(
+                    color: shadowColor,
+                    offset: const Offset(0, 4),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.04),
+                    blurRadius: 4,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+        ),
+        child: Center(
+          child: Text(
+            widget.label,
+            style: const TextStyle(
+              fontFamily: 'Quicksand',
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF2C3E50),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GateSubmitButton extends StatefulWidget {
+  final VoidCallback? onPressed;
+
+  const _GateSubmitButton({this.onPressed});
+
+  @override
+  State<_GateSubmitButton> createState() => _GateSubmitButtonState();
+}
+
+class _GateSubmitButtonState extends State<_GateSubmitButton> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isEnabled = widget.onPressed != null;
+    final theme = Theme.of(context);
+    final baseColor = isEnabled ? theme.primaryColor : Colors.grey.shade200;
+    final shadowColor = isEnabled ? const Color(0xFF7472D3) : Colors.grey.shade300;
+
+    return GestureDetector(
+      onTapDown: isEnabled ? (_) => setState(() => _isPressed = true) : null,
+      onTapUp: isEnabled ? (_) {
+        setState(() => _isPressed = false);
+      } : null,
+      onTapCancel: isEnabled ? () => setState(() => _isPressed = false) : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 60),
+        transform: _isPressed 
+            ? Matrix4.translationValues(0, 4, 0)
+            : Matrix4.identity(),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: _isPressed
+              ? []
+              : [
+                  BoxShadow(
+                    color: shadowColor,
+                    offset: const Offset(0, 4),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: baseColor,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: Colors.grey.shade200,
+              disabledForegroundColor: Colors.grey.shade400,
+              elevation: 0, // 影はContainer側のboxShadowで管理
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+            onPressed: widget.onPressed,
+            child: const Text(
+              'OK (すすむ)',
+              style: TextStyle(
+                fontFamily: 'Quicksand',
+                fontSize: 18, 
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -226,33 +226,49 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   /// スケジュール切り替え用セレクタ
   Widget _buildScheduleSelector() {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: _scheduleLists.map((list) {
           final isSelected = _currentScheduleList?.id == list.id;
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6.0),
-            child: ChoiceChip(
-              label: Text(
-                list.title,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : Colors.black87,
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  _currentScheduleList = list;
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                decoration: BoxDecoration(
+                  color: isSelected ? Theme.of(context).primaryColor : Colors.white,
+                  borderRadius: BorderRadius.circular(30), // カプセル型
+                  border: Border.all(
+                    color: isSelected ? Theme.of(context).primaryColor : Colors.grey.shade300,
+                    width: 2,
+                  ),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: Theme.of(context).primaryColor.withOpacity(0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 4),
+                          )
+                        ]
+                      : [],
+                ),
+                child: Text(
+                  list.title,
+                  style: TextStyle(
+                    fontFamily: 'Quicksand',
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: isSelected ? Colors.white : Colors.black87,
+                  ),
                 ),
               ),
-              selected: isSelected,
-              selectedColor: Theme.of(context).primaryColor,
-              backgroundColor: Colors.grey.shade200,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              onSelected: (selected) {
-                if (selected) {
-                  setState(() {
-                    _currentScheduleList = list;
-                  });
-                }
-              },
             ),
           );
         }).toList(),
@@ -264,41 +280,101 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   Widget _buildStepCard(ScheduleStepModel step, int stepNumber) {
     final bool isDone = step.isCompleted;
 
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 300),
-      opacity: isDone ? 0.5 : 1.0, // 完了時は半透明に
-      child: Card(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        color: isDone ? Colors.grey.shade100 : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: isDone ? Colors.grey.shade300 : Theme.of(context).primaryColor.withOpacity(0.3),
-            width: 1.5,
-          ),
-        ),
-        child: InkWell(
-          onTap: () => _toggleStep(step),
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+    return _TactileStepCard(
+      step: step,
+      stepNumber: stepNumber,
+      isDone: isDone,
+      onTap: () => _toggleStep(step),
+    );
+  }
+}
+
+// =====================================================================
+// Soft Tactile (柔らかい触感) 専用のカスタムコンポーネント
+// =====================================================================
+
+class _TactileStepCard extends StatefulWidget {
+  final ScheduleStepModel step;
+  final int stepNumber;
+  final bool isDone;
+  final VoidCallback onTap;
+
+  const _TactileStepCard({
+    required this.step,
+    required this.stepNumber,
+    required this.isDone,
+    required this.onTap,
+  });
+
+  @override
+  State<_TactileStepCard> createState() => _TactileStepCardState();
+}
+
+class _TactileStepCardState extends State<_TactileStepCard> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final themeColor = Theme.of(context).primaryColor;
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) {
+        setState(() => _isPressed = false);
+        widget.onTap();
+      },
+      onTapCancel: () => setState(() => _isPressed = false),
+      child: AnimatedScale(
+        scale: _isPressed ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 80),
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 200),
+          opacity: widget.isDone ? 0.6 : 1.0,
+          child: Container(
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+            decoration: BoxDecoration(
+              color: widget.isDone ? Colors.grey.shade50 : Colors.white,
+              borderRadius: BorderRadius.circular(24), // ぷっくり角丸
+              border: Border.all(
+                color: widget.isDone ? Colors.grey.shade300 : themeColor.withOpacity(0.3),
+                width: 2.0,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(widget.isDone ? 0.01 : 0.03),
+                  blurRadius: 12,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
             child: Row(
               children: [
                 // ステップ番号バッジ
-                Container(
-                  width: 36,
-                  height: 36,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    color: isDone ? Colors.grey : Theme.of(context).primaryColor,
+                    color: widget.isDone ? Colors.grey.shade400 : themeColor,
                     shape: BoxShape.circle,
+                    boxShadow: widget.isDone
+                        ? []
+                        : [
+                            BoxShadow(
+                              color: themeColor.withOpacity(0.3),
+                              blurRadius: 6,
+                              offset: const Offset(0, 3),
+                            )
+                          ],
                   ),
                   child: Center(
                     child: Text(
-                      '$stepNumber',
+                      '${widget.stepNumber}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
+                        fontFamily: 'Quicksand',
                       ),
                     ),
                   ),
@@ -308,21 +384,33 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 // タイトル
                 Expanded(
                   child: Text(
-                    step.title,
+                    widget.step.title,
                     style: TextStyle(
+                      fontFamily: 'Quicksand',
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      decoration: isDone ? TextDecoration.lineThrough : null, // 完了時は取り消し線
-                      color: isDone ? Colors.grey : Colors.black87,
+                      decoration: widget.isDone ? TextDecoration.lineThrough : null,
+                      color: widget.isDone ? Colors.grey.shade500 : const Color(0xFF2C3E50),
                     ),
                   ),
                 ),
                 
-                // チェックボックス
-                Icon(
-                  isDone ? Icons.check_circle : Icons.radio_button_unchecked,
-                  color: isDone ? Colors.green : Colors.grey,
-                  size: 32,
+                // チェックボックス（Softデザイン）
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: widget.isDone ? Colors.green.shade100 : Colors.transparent,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: widget.isDone ? Colors.green : Colors.grey.shade400,
+                      width: 2.5,
+                    ),
+                  ),
+                  child: widget.isDone
+                      ? const Icon(Icons.check, color: Colors.green, size: 20)
+                      : null,
                 ),
               ],
             ),
