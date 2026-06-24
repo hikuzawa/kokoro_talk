@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:kokoro_talk/src/screens/settings_screen.dart';
 import 'package:kokoro_talk/src/services/storage_service.dart';
 import 'package:kokoro_talk/src/services/tts_service.dart';
+import 'package:kokoro_talk/src/providers/theme_provider.dart';
 
 void main() {
   // Flutterのバインディング初期化
@@ -47,6 +48,9 @@ void main() {
         providers: [
           Provider<StorageService>.value(value: storageService),
           Provider<TtsService>.value(value: ttsService),
+          ChangeNotifierProvider<ThemeProvider>(
+            create: (_) => ThemeProvider(storageService),
+          ),
         ],
         child: const MaterialApp(
           home: SettingsScreen(),
@@ -57,12 +61,14 @@ void main() {
     // ロード待ち
     await tester.pumpAndSettle();
 
-    // タイトルと各セクションが表示されていることを検証
+    // タイトルと各セクション、主要なリスト項目が表示されていることを検証
     expect(find.text('せっていとカードかんり'), findsOneWidget);
-    expect(find.text('こえのせってい'), findsOneWidget);
-    expect(find.text('はやさ'), findsOneWidget);
-    expect(find.text('たかさ'), findsOneWidget);
-    expect(find.text('テストでこえをきく'), findsOneWidget);
+    expect(find.text('プランのご案内'), findsOneWidget);
+    expect(find.text('ココロプレミアム (月額 300円)'), findsOneWidget);
+    expect(find.text('カードのかんり'), findsOneWidget);
     expect(find.text('あたらしくカードをつくる'), findsOneWidget);
+    expect(find.text('つくったカードをかんりする'), findsOneWidget);
+    expect(find.text('アプリの動作設定'), findsOneWidget);
+    expect(find.text('こえのせってい（はやさ・たかさ）'), findsOneWidget);
   });
 }

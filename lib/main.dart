@@ -6,6 +6,7 @@ import 'src/analytics/analytics_manager.dart';
 import 'src/services/storage_service.dart';
 import 'src/services/tts_service.dart';
 import 'src/providers/mood_provider.dart';
+import 'src/providers/theme_provider.dart';
 import 'src/screens/main_navigation_screen.dart';
 import 'src/theme/aura_theme.dart';
 
@@ -44,6 +45,9 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => MoodProvider(storageService)..loadEntries(),
         ),
+        ChangeNotifierProvider(
+          create: (_) => ThemeProvider(storageService),
+        ),
       ],
       child: const MyApp(),
     ),
@@ -55,11 +59,15 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'こころトーク',
-      debugShowCheckedModeBanner: false,
-      theme: AuraTheme.getPastelTheme(context),
-      home: const MainNavigationScreen(),
+    return Consumer<ThemeProvider>(
+      builder: (context, themeProvider, child) {
+        return MaterialApp(
+          title: 'こころトーク',
+          debugShowCheckedModeBanner: false,
+          theme: AuraTheme.getPastelTheme(context, themeColorName: themeProvider.themeColorName),
+          home: const MainNavigationScreen(),
+        );
+      },
     );
   }
 }

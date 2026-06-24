@@ -232,6 +232,54 @@ class StorageService {
     await box.put('dark_mode', isDark);
   }
 
+  /// プレミアムプランに加入しているか（デフォルト: false）
+  bool isPremium() {
+    final box = Hive.box(_settingsBoxName);
+    return box.get('is_premium', defaultValue: false) as bool;
+  }
+
+  /// プレミアムプラン設定を保存します。
+  Future<void> savePremium(bool isPremium) async {
+    final box = Hive.box(_settingsBoxName);
+    await box.put('is_premium', isPremium);
+  }
+
+  /// 自動読み上げが有効か（デフォルト: true）
+  bool isAutoRead() {
+    final box = Hive.box(_settingsBoxName);
+    return box.get('is_auto_read', defaultValue: true) as bool;
+  }
+
+  /// 自動読み上げ設定を保存します。
+  Future<void> saveAutoRead(bool isAutoRead) async {
+    final box = Hive.box(_settingsBoxName);
+    await box.put('is_auto_read', isAutoRead);
+  }
+
+  /// タップ時のバイブレーション（しんどう）が有効か（デフォルト: true）
+  bool isVibrationEnabled() {
+    final box = Hive.box(_settingsBoxName);
+    return box.get('is_vibration_enabled', defaultValue: true) as bool;
+  }
+
+  /// バイブレーション設定を保存します。
+  Future<void> saveVibrationEnabled(bool isEnabled) async {
+    final box = Hive.box(_settingsBoxName);
+    await box.put('is_vibration_enabled', isEnabled);
+  }
+
+  /// アプリのテーマカラーを取得します（デフォルト: 'pastel'）
+  String getThemeColor() {
+    final box = Hive.box(_settingsBoxName);
+    return box.get('theme_color', defaultValue: 'pastel') as String;
+  }
+
+  /// アプリのテーマカラーを保存します。
+  Future<void> saveThemeColor(String color) async {
+    final box = Hive.box(_settingsBoxName);
+    await box.put('theme_color', color);
+  }
+
   // --- 既存のMoodEntry用メソッド（互換性確保） ---
 
   /// すべての感情エントリーを取得します（日時の降順）

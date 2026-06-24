@@ -179,14 +179,23 @@ class AuraTheme {
     );
   }
 
-  static ThemeData getPastelTheme(BuildContext context) {
+  // プレミアムテーマカラーのバリエーション
+  static const Map<String, Color> themeColors = {
+    'pastel': Color(0xFF8A88FF), // ラベンダーブルー (標準)
+    'pastel_pink': Color(0xFFFFB5B5), // パステルピンク
+    'pastel_blue': Color(0xFF9AD0F5), // パステルブルー
+    'pastel_green': Color(0xFF98E298), // パステルグリーン
+  };
+
+  static ThemeData getPastelTheme(BuildContext context, {String themeColorName = 'pastel'}) {
+    final activeColor = themeColors[themeColorName] ?? pastelAccent;
     return ThemeData(
       brightness: Brightness.light,
-      primaryColor: pastelAccent,
+      primaryColor: activeColor,
       scaffoldBackgroundColor: pastelBackground,
-      colorScheme: const ColorScheme.light(
-        primary: pastelAccent,
-        secondary: Color(0xFFF1F2F6),
+      colorScheme: ColorScheme.light(
+        primary: activeColor,
+        secondary: const Color(0xFFF1F2F6),
         surface: pastelSurface,
         onPrimary: Colors.white,
         onSurface: pastelTextPrimary,

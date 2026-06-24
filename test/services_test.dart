@@ -69,21 +69,33 @@ void main() {
       expect(cardsAfterPresetDelete.any((c) => c.id == presetId), true);
     });
 
-    test('音声速度、ピッチ、ダークモード設定が保存・取得できること', () async {
+    test('音声速度、ピッチ、ダークモード設定、プレミアムプラン、追加設定が保存・取得できること', () async {
       // デフォルト値の検証
       expect(storageService.getSpeechRate(), 0.5);
       expect(storageService.getSpeechPitch(), 1.0);
       expect(storageService.getDarkMode(), true);
+      expect(storageService.isPremium(), false);
+      expect(storageService.isAutoRead(), true);
+      expect(storageService.isVibrationEnabled(), true);
+      expect(storageService.getThemeColor(), 'pastel');
 
       // 新しい設定値の保存
       await storageService.saveSpeechRate(0.75);
       await storageService.saveSpeechPitch(1.25);
       await storageService.saveDarkMode(false);
+      await storageService.savePremium(true);
+      await storageService.saveAutoRead(false);
+      await storageService.saveVibrationEnabled(false);
+      await storageService.saveThemeColor('pastel_pink');
 
       // 保存された値の検証
       expect(storageService.getSpeechRate(), 0.75);
       expect(storageService.getSpeechPitch(), 1.25);
       expect(storageService.getDarkMode(), false);
+      expect(storageService.isPremium(), true);
+      expect(storageService.isAutoRead(), false);
+      expect(storageService.isVibrationEnabled(), false);
+      expect(storageService.getThemeColor(), 'pastel_pink');
     });
   });
 }

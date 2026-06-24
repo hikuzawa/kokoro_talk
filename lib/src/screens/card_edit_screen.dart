@@ -98,6 +98,14 @@ class _CardEditScreenState extends State<CardEditScreen> {
 
     final storageService = Provider.of<StorageService>(context, listen: false);
 
+    // 無料プラン作成上限チェック (プレミアムプラン未加入かつ作成済カスタムカード数が5枚以上の場合)
+    final isPremium = storageService.isPremium();
+    final customCardsCount = storageService.getAllCards().where((c) => !c.isPreset).length;
+    if (!isPremium && customCardsCount >= 5) {
+      _showPremiumLimitDialog();
+      return;
+    }
+
     // ユニークなIDで新規カスタムカードを生成
     final card = CardModel(
       id: 'custom_card_${DateTime.now().millisecondsSinceEpoch}',
@@ -115,6 +123,34 @@ class _CardEditScreenState extends State<CardEditScreen> {
       );
       Navigator.of(context).pop(true); // 成功フラグを呼び出し元に渡す
     }
+  }
+
+  void _showPremiumLimitDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('プレミアムのご案内', style: TextStyle(fontWeight: FontWeight.bold)),
+          content: const Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('自分でつくるカードは、無料プランでは【5枚まで】となっています。'),
+              SizedBox(height: 12),
+              Text('「ココロプレミアム (月額300円)」に加入すると、カードを無制限につくることができます！'),
+              SizedBox(height: 8),
+              Text('※ 設定画面からプレミアムプランのご案内・切り替えが可能です。', style: TextStyle(fontSize: 13, color: Colors.grey)),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('とじる'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override

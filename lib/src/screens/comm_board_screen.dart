@@ -82,17 +82,26 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
       _sentenceCards.add(card);
     });
 
-    // 即座に日本語で音声読み上げ
-    await _ttsService.speak(card.name);
+    final isPremium = _storageService.isPremium();
+    final isAutoRead = _storageService.isAutoRead();
+    final isVibrationEnabled = _storageService.isVibrationEnabled();
 
-    // ハプティクスフィードバック（振動）
-    try {
-      final hasVib = await Vibration.hasVibrator();
-      if (hasVib) {
-        await Vibration.vibrate(duration: 50);
+    // 音声読み上げ設定の連動（無料プランは常に即時再生、プレミアムプランは設定に従う）
+    if (!isPremium || isAutoRead) {
+      // 即座に日本語で音声読み上げ
+      await _ttsService.speak(card.name);
+    }
+
+    // ハプティクスフィードバック（振動）設定の連動（無料プランは常にON、プレミアムプランは設定に従う）
+    if (!isPremium || isVibrationEnabled) {
+      try {
+        final hasVib = await Vibration.hasVibrator();
+        if (hasVib) {
+          await Vibration.vibrate(duration: 50);
+        }
+      } catch (e) {
+        debugPrint('Vibration failed: $e');
       }
-    } catch (e) {
-      debugPrint('Vibration failed: $e');
     }
   }
 
@@ -281,18 +290,19 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: TabBar(
         controller: _tabController,
-        isScrollable: true,
-        tabAlignment: TabAlignment.center,
+        isScrollable: false,
         dividerColor: Colors.transparent,
         labelColor: Colors.black87,
         unselectedLabelColor: Colors.grey,
-        labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, fontFamily: 'Quicksand'),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 2), // パディングを削減して横幅に収まりやすくする
+        labelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, fontFamily: 'Quicksand'),
         tabs: _categories.map((category) {
           final color = _getCategoryColor(category);
           final isSelected = _tabController.index == _categories.indexOf(category);
           return Tab(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), // パディングを小さくする
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: isSelected ? color.withOpacity(0.3) : Colors.white.withOpacity(0.5),
                 borderRadius: BorderRadius.circular(30), // カプセル型
@@ -301,7 +311,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
                   width: 2,
                 ),
               ),
-              child: Text(category),
+              child: Text(category, maxLines: 1, overflow: TextOverflow.ellipsis), // はみ出しを防止
             ),
           );
         }).toList(),
