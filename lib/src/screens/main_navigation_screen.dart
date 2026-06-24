@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'comm_board_screen.dart';
-import 'schedule_screen.dart';
-import 'parent_gate_screen.dart';
 import 'settings_screen.dart';
 
 /// メインナビゲーション画面。
-/// 下部にボトムナビゲーションバーを持ち、こころトークとスケジュールの画面を切り替えます。
-/// 「せってい」をタップした際は、子どもが誤って変更しないように保護者ゲート画面を表示します。
+/// 下部にボトムナビゲーションバーを持ち、こころトークと設定の画面を切り替えます。
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
 
@@ -19,24 +16,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   final List<Widget> _screens = [
     const CommBoardScreen(),
-    const ScheduleScreen(),
+    const SettingsScreen(),
   ];
 
   void _onItemTapped(int index) {
-    if (index == 2) {
-      // 「せってい」がタップされた場合は、保護者ゲート画面へ遷移する
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => const ParentGateScreen(
-            destinationScreen: SettingsScreen(),
-          ),
-        ),
-      );
-    } else {
-      setState(() {
-        _selectedIndex = index;
-      });
-    }
+    setState(() {
+      _selectedIndex = index;
+    });
   }
 
   @override
@@ -52,11 +38,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             icon: Icon(Icons.chat_bubble_outline),
             activeIcon: Icon(Icons.chat_bubble),
             label: 'こころトーク',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.assignment_outlined),
-            activeIcon: Icon(Icons.assignment),
-            label: 'スケジュール',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.settings_outlined),

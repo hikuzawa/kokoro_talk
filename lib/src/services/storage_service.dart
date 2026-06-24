@@ -1,15 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../models/card_model.dart';
-import '../models/schedule_model.dart';
-import '../models/schedule_list_model.dart';
 import '../models/mood_entry.dart';
 
 /// アプリ全体の永続化ストレージおよびデータベースの管理サービス。
-/// 絵カード、スケジュール、環境設定、既存の感情日記データをHiveで永続化します。
+/// 絵カード、環境設定、既存の感情日記データをHiveで永続化します。
 class StorageService {
   static const String _cardBoxName = 'cards_box';
-  static const String _scheduleListBoxName = 'schedule_lists_box';
   static const String _settingsBoxName = 'settings_box';
   static const String _moodBoxName = 'mood_entries_box';
 
@@ -26,16 +23,9 @@ class StorageService {
     if (!Hive.isAdapterRegistered(0)) {
       Hive.registerAdapter(CardModelAdapter());
     }
-    if (!Hive.isAdapterRegistered(1)) {
-      Hive.registerAdapter(ScheduleStepModelAdapter());
-    }
-    if (!Hive.isAdapterRegistered(2)) {
-      Hive.registerAdapter(ScheduleListModelAdapter());
-    }
 
     // 各データ用ボックスをオープン
     await Hive.openBox<CardModel>(_cardBoxName);
-    await Hive.openBox<ScheduleListModel>(_scheduleListBoxName);
     await Hive.openBox(_settingsBoxName);
     await Hive.openBox(_moodBoxName);
 
@@ -175,7 +165,7 @@ class StorageService {
     }
   }
 
-  // --- 絵カード (CardModel) 関連の操作 ---
+  // --- 絵カード (CardModel) 関連 of 操作 ---
   
   /// すべての絵カードを取得します。
   List<CardModel> getAllCards() {
@@ -202,26 +192,6 @@ class StorageService {
     if (card != null && !card.isPreset) {
       await box.delete(id);
     }
-  }
-
-  // --- スケジュール (ScheduleListModel) 関連の操作 ---
-
-  /// すべてのスケジュールリストを取得します。
-  List<ScheduleListModel> getAllScheduleLists() {
-    final box = Hive.box<ScheduleListModel>(_scheduleListBoxName);
-    return box.values.toList();
-  }
-
-  /// スケジュールリストを保存します。
-  Future<void> saveScheduleList(ScheduleListModel scheduleList) async {
-    final box = Hive.box<ScheduleListModel>(_scheduleListBoxName);
-    await box.put(scheduleList.id, scheduleList);
-  }
-
-  /// スケジュールリストを削除します。
-  Future<void> deleteScheduleList(String id) async {
-    final box = Hive.box<ScheduleListModel>(_scheduleListBoxName);
-    await box.delete(id);
   }
 
   // --- 設定 (Settings) 関連の操作 ---

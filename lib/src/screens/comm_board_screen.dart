@@ -281,8 +281,8 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: TabBar(
         controller: _tabController,
-        isScrollable: false,
-        indicatorColor: Colors.transparent, // デフォルトのインジケータは非表示
+        isScrollable: true,
+        tabAlignment: TabAlignment.center,
         dividerColor: Colors.transparent,
         labelColor: Colors.black87,
         unselectedLabelColor: Colors.grey,
@@ -292,7 +292,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
           final isSelected = _tabController.index == _categories.indexOf(category);
           return Tab(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: isSelected ? color.withOpacity(0.3) : Colors.white.withOpacity(0.5),
                 borderRadius: BorderRadius.circular(30), // カプセル型
@@ -344,7 +344,33 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
 
   /// カード画像のヘルパーメソッド
   Widget _buildCardImage(CardModel card, {required double size}) {
-    if (card.imagePath.startsWith('assets/')) {
+    if (card.imagePath.startsWith('emoji:')) {
+      final emoji = card.imagePath.substring(6);
+      return Center(
+        child: Text(
+          emoji,
+          style: TextStyle(fontSize: size * 0.55),
+        ),
+      );
+    } else if (card.imagePath.isEmpty || card.imagePath == 'text:') {
+      return Container(
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            card.name,
+            style: TextStyle(
+              fontFamily: 'Quicksand',
+              fontSize: size * 0.35,
+              fontWeight: FontWeight.bold,
+              color: AuraTheme.pastelTextPrimary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    } else if (card.imagePath.startsWith('assets/')) {
       // プリセット等のアセットファイル（現状アセットはダミー画像になるため、プレースホルダーを返す）
       // アセットフォルダが無いことによるクラッシュを防ぐため、Image.assetの代わりにアイコンを表示
       IconData categoryIcon = Icons.image;

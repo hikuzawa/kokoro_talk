@@ -4,9 +4,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../models/card_model.dart';
 import '../services/storage_service.dart';
+import '../theme/aura_theme.dart';
+
+enum CardSourceType { photo, emoji, textOnly }
 
 /// 絵カードの新規作成画面。
-/// 写真撮影（カメラ）またはギャラリーからの画像選択、名前（テキスト）入力、カテゴリ（ドロップダウン）選択、ローカル保存をサポートします。
+/// 写真撮影・画像選択、絵文字入力、テキストのみ（画像なし）の3つの画像タイプからカードを作成できます。
 class CardEditScreen extends StatefulWidget {
   const CardEditScreen({super.key});
 
@@ -17,13 +20,26 @@ class CardEditScreen extends StatefulWidget {
 class _CardEditScreenState extends State<CardEditScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _emojiController = TextEditingController();
   String _selectedCategory = 'きもち';
   XFile? _imageFile;
   final ImagePicker _picker = ImagePicker();
+  CardSourceType _sourceType = CardSourceType.photo;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController.addListener(() {
+      if (_sourceType == CardSourceType.textOnly) {
+        setState(() {}); // 「なまえのみ」プレビュー更新のため
+      }
+    });
+  }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _emojiController.dispose();
     super.dispose();
   }
 
@@ -57,20 +73,36 @@ class _CardEditScreenState extends State<CardEditScreen> {
       return;
     }
 
-    if (_imageFile == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('しゃしんを えらんでください。')),
-      );
-      return;
+    String pathValue = '';
+    
+    if (_sourceType == CardSourceType.photo) {
+      if (_imageFile == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('しゃしんを えらんでください。')),
+        );
+        return;
+      }
+      pathValue = _imageFile!.path;
+    } else if (_sourceType == CardSourceType.emoji) {
+      final emoji = _emojiController.text.trim();
+      if (emoji.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('えもじを にゅうりょくしてください。')),
+        );
+        return;
+      }
+      pathValue = 'emoji:$emoji';
+    } else {
+      pathValue = 'text:'; // 画像なし（名前のみ）
     }
 
     final storageService = Provider.of<StorageService>(context, listen: false);
 
-    // ユニークなID（タイムスタンプを利用）で新規カスタムカードを生成
+    // ユニークなIDで新規カスタムカードを生成
     final card = CardModel(
       id: 'custom_card_${DateTime.now().millisecondsSinceEpoch}',
       name: _nameController.text.trim(),
-      imagePath: _imageFile!.path,
+      imagePath: pathValue,
       category: _selectedCategory,
       isPreset: false,
     );
@@ -99,17 +131,22 @@ class _CardEditScreenState extends State<CardEditScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 1. 画像選択とプレビュー
+              // 1. タイプ選択セグメント
               const Text(
-                'しゃしん・イラスト',
+                'カードのタイプ',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black54),
               ),
-              const SizedBox(height: 8),
-              _buildImageSelector(),
+              const SizedBox(height: 10),
+              _buildTypeSelector(),
+              
+              const SizedBox(height: 24),
+
+              // 2. ビジュアルプレビュー・入力エリア
+              _buildVisualInputArea(),
               
               const SizedBox(height: 24),
               
-              // 2. カード名（読み上げ名）入力
+              // 3. カード名（読み上げ名）入力
               const Text(
                 'カードのなまえ（おしゃべりする ことば）',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black54),
@@ -139,7 +176,7 @@ class _CardEditScreenState extends State<CardEditScreen> {
 
               const SizedBox(height: 16),
 
-              // 3. カテゴリ選択用ドロップダウン
+              // 4. カテゴリ選択用ドロップダウン
               const Text(
                 'カテゴリ',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black54),
@@ -177,7 +214,7 @@ class _CardEditScreenState extends State<CardEditScreen> {
 
               const SizedBox(height: 40),
 
-              // 4. 保存ボタン
+              // 5. 保存ボタン
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -185,6 +222,9 @@ class _CardEditScreenState extends State<CardEditScreen> {
                     backgroundColor: Theme.of(context).primaryColor,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
                   ),
                   onPressed: _save,
                   child: const Text('ほぞんする', style: TextStyle(fontSize: 18)),
@@ -195,6 +235,145 @@ class _CardEditScreenState extends State<CardEditScreen> {
         ),
       ),
     );
+  }
+
+  /// タイプ選択セグメントの構築
+  Widget _buildTypeSelector() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return ToggleButtons(
+          direction: Axis.horizontal,
+          onPressed: (int index) {
+            setState(() {
+              _sourceType = CardSourceType.values[index];
+            });
+          },
+          borderRadius: const BorderRadius.all(Radius.circular(16)),
+          selectedBorderColor: Theme.of(context).primaryColor,
+          selectedColor: Colors.white,
+          fillColor: Theme.of(context).primaryColor,
+          color: Colors.black54,
+          constraints: BoxConstraints.expand(
+            width: (constraints.maxWidth - 4) / 3, // 3分割
+            height: 48,
+          ),
+          isSelected: [
+            _sourceType == CardSourceType.photo,
+            _sourceType == CardSourceType.emoji,
+            _sourceType == CardSourceType.textOnly,
+          ],
+          children: const <Widget>[
+            Text('しゃしん', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('えもじ', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text('なまえのみ', style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 選択されたタイプに応じたプレビュー・入力エリアの構築
+  Widget _buildVisualInputArea() {
+    switch (_sourceType) {
+      case CardSourceType.photo:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'しゃしん・イラスト',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black54),
+            ),
+            const SizedBox(height: 8),
+            _buildImageSelector(),
+          ],
+        );
+      case CardSourceType.emoji:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'えもじを入力',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black54),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _emojiController,
+                    maxLength: 2,
+                    style: const TextStyle(fontSize: 24),
+                    decoration: InputDecoration(
+                      hintText: '😊, 🍎, 🏠 など',
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    ),
+                    onChanged: (_) => setState(() {}), // プレビュー反映のため
+                  ),
+                ),
+                const SizedBox(width: 16),
+                // プレビュー表示
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.grey.shade300, width: 2),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    _emojiController.text.trim().isEmpty ? '❓' : _emojiController.text.trim(),
+                    style: const TextStyle(fontSize: 40),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      case CardSourceType.textOnly:
+        // なまえ（画像なし）プレビュー
+        final text = _nameController.text.trim().isEmpty ? '（なまえ）' : _nameController.text.trim();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'カードプレビュー (なまえのみ)',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black54),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              height: 120,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.grey.shade300, width: 2),
+              ),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    fontFamily: 'Quicksand',
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    color: AuraTheme.pastelTextPrimary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ],
+        );
+    }
   }
 
   Widget _buildImageSelector() {
@@ -225,7 +404,6 @@ class _CardEditScreenState extends State<CardEditScreen> {
             )
           : Stack(
               children: [
-                // 選択画像プレビュー
                 Positioned.fill(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(22),
@@ -235,7 +413,6 @@ class _CardEditScreenState extends State<CardEditScreen> {
                     ),
                   ),
                 ),
-                // 画像削除（選びなおし）ボタン
                 Positioned(
                   right: 12,
                   top: 12,
