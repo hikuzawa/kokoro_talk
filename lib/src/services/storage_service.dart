@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
 import '../models/card_model.dart';
 import '../models/mood_entry.dart';
 
@@ -242,6 +244,25 @@ class StorageService {
   Future<void> savePremium(bool isPremium) async {
     final box = Hive.box(_settingsBoxName);
     await box.put('is_premium', isPremium);
+  }
+
+  /// オンライン上の最新のサブスクリプション購読状態を非同期に問い合わせ、ローカルキャッシュを更新します。
+  Future<bool> updatePremiumStatusFromNetwork() async {
+    try {
+      final isTest = Platform.environment.containsKey('FLUTTER_TEST');
+      if (isTest) return isPremium();
+
+      final customerInfo = await Purchases.getCustomerInfo();
+      // "premium_entitlement" は RevenueCat コンソールで設定する Entitlement ID です。
+      final isEntitled = customerInfo.entitlements.all['premium_entitlement']?.isActive ?? false;
+      
+      await savePremium(isEntitled);
+      debugPrint('Sync subscription status from RevenueCat: $isEntitled');
+      return isEntitled;
+    } catch (e) {
+      debugPrint('Failed to update premium status from network: $e');
+      return isPremium(); // 失敗時は現在のローカルキャッシュの値を維持
+    }
   }
 
   /// 自動読み上げが有効か（デフォルト: true）

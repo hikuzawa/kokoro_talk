@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
 import '../services/storage_service.dart';
 import '../services/tts_service.dart';
 import '../providers/theme_provider.dart';
@@ -86,6 +87,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// プレミアム案内ダイアログの表示（無料・有料の機能比較表、テスト購入機能付き）
   void _showPremiumBenefitsDialog() {
+    // 画面表示時にオンライン上の最新契約状態を取得
+    _storageService.updatePremiumStatusFromNetwork().then((_) {
+      if (mounted) setState(() {});
+    });
+
     showDialog(
       context: context,
       builder: (context) {
@@ -127,34 +133,86 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               actionsAlignment: MainAxisAlignment.spaceBetween,
               actions: [
-                // 開発・テスト用のダミープラン切り替えボタン
+                // 左側：購入情報の復元 (リストアボタンはApple審査の必須要件)
                 TextButton(
                   onPressed: () async {
-                    final nextState = !isPrem;
-                    await _storageService.savePremium(nextState);
-                    if (!context.mounted) return;
-                    // ダイアログ内の状態更新
-                    setDialogState(() {});
-                    // 親画面の状態更新
-                    setState(() {});
-                    // 広告の再ロード / 破棄
-                    _loadAdIfNeeded();
-                    // テーマカラーの同期（無料に戻る場合は標準テーマへ）
-                    if (!nextState) {
-                      Provider.of<ThemeProvider>(context, listen: false).setThemeColor('pastel');
+                    try {
+                      final purchaserInfo = await Purchases.restorePurchases();
+                      final isEntitled = purchaserInfo.entitlements.all['premium_entitlement']?.isActive ?? false;
+                      await _storageService.savePremium(isEntitled);
+                      
+                      if (!context.mounted) return;
+                      setDialogState(() {});
+                      setState(() {});
+                      _loadAdIfNeeded();
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(isEntitled ? '購入情報を復元しました！' : '有効な購入情報が見つかりませんでした。')),
+                      );
+                    } catch (e) {
+                      debugPrint('Restore failed: $e');
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('復元に失敗しました: $e')),
+                      );
                     }
                   },
-                  child: Text(
-                    isPrem ? 'デモ: 無料に戻す' : 'デモ: 購入する (300円)',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-                  ),
+                  child: const Text('復元する', style: TextStyle(fontSize: 13)),
                 ),
-                ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  ),
-                  child: const Text('とじる'),
+                
+                // 右側：購入または閉じる
+                Row(
+                  children: [
+                    if (!isPrem) ...[
+                      ElevatedButton(
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          try {
+                            // Offeringsからパッケージを取得して購入を呼び出し
+                            final offerings = await Purchases.getOfferings();
+                            if (offerings.current != null && offerings.current!.availablePackages.isNotEmpty) {
+                              final package = offerings.current!.availablePackages.first;
+                              final purchaserInfo = await Purchases.purchasePackage(package);
+                              final isEntitled = purchaserInfo.entitlements.all['premium_entitlement']?.isActive ?? false;
+                              await _storageService.savePremium(isEntitled);
+                              
+                              if (!context.mounted) return;
+                              setDialogState(() {});
+                              setState(() {});
+                              _loadAdIfNeeded();
+
+                              messenger.showSnackBar(
+                                const SnackBar(content: Text('購入が完了しました！')),
+                              );
+                            } else {
+                              messenger.showSnackBar(
+                                const SnackBar(content: Text('購入可能なプランが見つかりませんでした。')),
+                              );
+                            }
+                          } catch (e) {
+                            debugPrint('Purchase failed: $e');
+                            messenger.showSnackBar(
+                              SnackBar(content: Text('購入手続きでエラーが発生しました: $e')),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.amber,
+                          foregroundColor: Colors.black87,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                        child: const Text('購入する (300円)', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                      child: const Text('とじる'),
+                    ),
+                  ],
                 ),
               ],
             );
