@@ -1,82 +1,90 @@
-# ストア提出メタデータ・アセット管理 [Aura - Zen Mood & Gratitude Journal]
+# ストア提出メタデータ・アセット管理 [こころトーク - 絵カードコミュニケーション]
 
-本ドキュメントは、App Store Connect (iOS) および Google Play Console (Android) に「Aura」を申請する際に必要となるメタデータ（テキスト情報）およびグラフィックアセットを管理するファイルです。
-
-Auraの禅（Zen）コンセプト、ハプティクス（触覚フィードバック）、完全ローカル（オフライン完結型）のプライバシー性を海外および国内のユーザーへ最大限にアピールするメタデータを以下に定義・自動生成しました。
+本ドキュメントは、App Store Connect (iOS) および Google Play Console (Android) に「こころトーク」を申請する際に必要となるメタデータ（テキスト情報）およびグラフィックアセットを管理するファイルです。
 
 ---
 
 ## 1. App Store Connect (iOS) 提出メタデータ
 
-### 1.1. 英語設定 (Primary Language: English - US)
-*   **App Name (App名)** [最大30文字]
-    *   `Aura: Zen Mood & Journal` (25文字)
-*   **Subtitle (サブタイトル)** [最大30文字]
-    *   `Haptic Gratitude Tracker` (24文字)
-*   **Promotional Text (プロモーション用テキスト)** [最大170文字]
-    *   `Visualize your emotions as floating aura colors. Experience peaceful journaling with gentle haptic responses. 100% offline & private.` (138文字)
-*   **Keywords (キーワード)** [合計100文字以内、カンマ区切り]
-    *   `aura,mood tracker,gratitude journal,mental health,meditation,zen,stoic,offline,haptics,pulse,diary` (98文字)
-*   **Description (概要・説明)** [最大4,000文字]
-    *   ```text
-        Find your inner calm and track the rhythm of your mind with Aura. 
-
-        Aura is a minimalist, beautifully crafted mood tracker and gratitude journal designed to bring mindfulness into your daily routine. Inspired by Zen philosophy and modern self-improvement practices, Aura helps you capture your daily emotional state and reflect on the positive moments of life.
-
-        Features:
-        • Aura Visualization: Watch your mood transform into a beautiful, pulsing organic aura.
-        • Interactive Haptic Slider: Drag to tune your emotional state with satisfying, delicate vibration feedback.
-        • 3 Good Things: Practice gratitude effortlessly with our 3-entry quick journal.
-        • Mind Insights: Visualize your emotional history with our beautifully rendered, custom gradient charts.
-        • 100% Private & Offline: Your data never leaves your device. No login, no cloud, no tracking.
-
-        Embrace peace. Reflect on gratitude. Discover your Aura today.
-        ```
-
-### 1.2. 日本語設定 (Japanese)
+### 1.1. 日本語設定 (Japanese - Primary)
 *   **App名** [最大30文字]
-    *   `Aura - 禅ムード＆感謝ジャーナル` (20文字)
+    *   `こころトーク - 絵カードでおしゃべりサポート` (22文字)
 *   **サブタイトル** [最大30文字]
-    *   `ハプティクス連動の感情日記` (14文字)
+    *   `こどものための絵カードおしゃべりアプリ` (19文字)
 *   **プロモーション用テキスト** [最大170文字]
-    *   `あなたの感情を「オーラ」でビジュアル化。心地よい振動フィードバックと3つの感謝日記で、心穏やかな毎日を始めましょう。完全にローカル完結でプライバシーも安心。` (81文字)
+    *   `声のキャラクター選択を無料開放！タップするだけで楽しく言葉の練習ができる、こどものための絵カードコミュニケーションアプリ。完全広告なしのプレミアムプランもご用意。` (81文字)
 *   **キーワード** [合計100文字以内、カンマ区切り]
-    *   `オーラ,ムードトラッカー,感謝日記,マインドフルネス,禅,瞑想,メンタルヘルス,ハプティクス,日記,オフライン` (94文字)
+    *   `こころトーク,絵カード,発達障害,自閉症,療育,言葉の練習,おしゃべり,コミュニケーション,AAC,知育,発語` (51文字)
 *   **概要・説明** [最大4,000文字]
     *   ```text
-        Aura（オーラ）は、日々の感情と感謝していることを美しく記録し、心のバイオリズムを整えるためのローカル完結型マインドフルネスアプリです。
+        「こころトーク」は、言葉での意思伝達やコミュニケーションが難しいお子様（自閉症スペクトラム、発達障害、言葉の遅れなど）のために開発された、シンプルで直感的な絵カードおしゃべりサポート（AAC）アプリです。
 
-        禅（Zen）の思想と現代のセルフケアアプローチを取り入れ、不要な機能を極限まで削ぎ落としたミニマルでプレミアムな体験を提供します。
+        お子様が「きもち」「たべもの」「あくしょん」「ばしょ」のカテゴリから絵カードをタップするだけで、音声がその言葉を優しく読み上げます。絵カードを並べてセンテンス（文）を作ることもできるため、自分の要求や気持ちを相手に伝える練習に最適です。
 
-        ◆ 主な特徴:
-        ・感情のオーラ化: あなたの気分に合わせて、美しく揺らめき、拍動するグラデーションオーラが描かれます。
-        ・触覚（ハプティクス）連動スライダー: スライダーを動かすたびに心地よい微細な振動が指先に伝わり、インタラクティブに心の状態を記録できます。
-        ・3つの感謝 (3 Good Things): マインドフルネスの定番である「感謝日記」を直感的に書き留めることができます。
-        ・心のインサイト: 外部パッケージを一切使わず自作された、美しいグラデーションのカスタム折れ線グラフで過去の心の変動を視覚化します。
-        ・完全オフライン＆プライバシー保護: アカウント登録やサーバー同期は一切ありません。入力データはローカルデバイスにのみ保存されるため、プライバシーは完全に守られます。
+        ◆ 特徴とこだわり:
+        ・シンプルで美しいパステルデザイン: お子様の視覚的な負担にならず、直感的に操作できるプレミアムなUI。
+        ・こえのキャラクター選択（全ユーザー無料）: 「おねえさん」「おにいさん」「アニメ声」「落ち着いたお兄さん」など、お子様が親しみやすい声のトーンを自由に変更できます。話速やピッチの調整も可能です。
+        ・自分でカードをつくる: 写真やイラストをアップロードして、お気に入りの絵カードを新しく作ることができます（※絵文字やテキストのみのカード作成も対応）。
+        ・しんどうフィードバック: タップしたときに心地よい振動が指先に伝わるため、操作の楽しさを引き立てます。
 
-        静かな夜に、または新しい朝の始まりに。Auraで自分自身と向き合う時間を作ってみませんか。
+        ◆ ココロプレミアム（月額300円）でさらに便利に:
+        ・作成カード数無制限: 自分でつくるカスタムカードを制限なく何枚でも追加できます（無料版は5枚まで）。
+        ・こころ分析レポート: お子様がどの言葉（カード）を多く使ったかを分析し、感情の比率やよく使う言葉を可視化します。
+        * カードの表示・非表示: 使わないプリセットカードを非表示にし、画面の雑音を減らしてお子様の認知負荷を軽減できます。
+        * 広告の完全非表示: 無料版で表示される画面下部バナー広告を完全に非表示にし、誤タップを防いで安全にご利用いただけます。
+
+        「伝えたい」気持ちを大切にし、家族や学校、療育の現場でのコミュニケーションをサポートします。
+        ```
+
+### 1.2. 英語設定 (English - US)
+*   **App Name (App名)** [最大30文字]
+    *   `Kokoro Talk: PECS Sound Board` (28文字)
+*   **Subtitle (サブタイトル)** [最大30文字]
+    *   `AAC Visual Talker for Autistic` (28文字)
+*   **Promotional Text (プロモーション用テキスト)** [最大170文字]
+    *   `Help non-verbal children express themselves. Tap visual cards to speak words. Highly customizable PECS board for speech therapy.` (126文字)
+*   **Keywords (キーワード)** [合計100文字以内、カンマ区切り]
+    *   `aac,pecs,speech therapy,autism,nonverbal,asd,special education,talker,flashcards,kids board` (94文字)
+*   **Description (概要・説明)** [最大4,000文字]
+    *   ```text
+        Kokoro Talk is a minimalist AAC (Augmentative and Alternative Communication) picture board app designed for non-verbal children with autism, developmental delays, or speech difficulties.
+
+        By tapping cards categorized by Feelings, Food, Actions, and Places, children can instantly express their thoughts and form basic sentences with natural voice output.
+
+        Features:
+        • Intuitive Visual PECS Board: Colorful, high-contrast, child-friendly design.
+        • Dynamic Voice Synthesis: Free selection of voice characters (friendly sister, brother, anime-style) with adjustable speed & pitch.
+        • Build Custom Cards: Easily create unique cards using your camera, gallery, emojis, or text-only names.
+        • Gentle Haptic Feedback: Provides tactical confirmation on every tap to keep children engaged.
+
+        Kokoro Premium Subscription (Monthly 300 JPY / Approx. 2 USD):
+        • Unlimited Custom Cards: Unlock the 5-card creation limit and add as many custom items as needed.
+        • Insights Report: Visualize daily word usage and emotional distribution with custom bar charts.
+        • Show/Hide Cards: Hide unnecessary cards to reduce cognitive overload and adapt to your child's learning stage.
+        • Ad-Free Experience: Removes the bottom banner ads entirely to prevent accidental taps.
+
+        Support your child's communication journey today with Kokoro Talk.
         ```
 
 ---
 
 ## 2. Google Play Console (Android) 提出メタデータ
 
-### 2.1. 英語設定 (English)
-*   **App Name (アプリ名)** [最大50文字]
-    *   `Aura - Zen Mood & Gratitude Journal` (35文字)
-*   **Short Description (簡単な説明)** [最大80文字]
-    *   `Visualize your emotions with a beautiful haptic mood and gratitude tracker.` (77文字)
-*   **Full Description (詳しい説明)** [最大4,000文字]
-    *   (App Store Connect 英語設定の「Description」と共通のものを配置)
-
-### 2.2. 日本語設定 (Japanese)
+### 2.1. 日本語設定 (Japanese)
 *   **アプリ名** [最大50文字]
-    *   `Aura - 禅ムード＆感謝ジャーナル` (20文字)
+    *   `こころトーク - 絵カードでおしゃべりサポート` (22文字)
 *   **簡単な説明** [最大80文字]
-    *   `美しいオーラアニメーションとハプティクスで記録する、完全オフラインの感謝日記。` (41文字)
+    *   `タップで楽しく言葉を伝える。こどものための絵カードおしゃべりコミュニケーションアプリ。` (41文字)
 *   **詳しい説明** [最大4,000文字]
     *   (App Store Connect 日本語設定の「概要・説明」と共通のものを配置)
+
+### 2.2. 英語設定 (English)
+*   **App Name (アプリ名)** [最大50文字]
+    *   `Kokoro Talk - PECS AAC Visual Speech Board` (41文字)
+*   **Short Description (簡単な説明)** [最大80文字]
+    *   `A child-friendly picture sound board to support non-verbal communication.` (75文字)
+*   **Full Description (詳しい説明)** [最大4,000文字]
+    *   (App Store Connect 英語設定の「Description」と共通のものを配置)
 
 ---
 
@@ -85,9 +93,10 @@ Auraの禅（Zen）コンセプト、ハプティクス（触覚フィードバ�
 iOS/Androidストアでの公開に向けて、本アプリに必要な画像アセットの準備状況です。
 
 1.  **アプリのアイコン (App Icon)**:
-    - `c:\Users\81801\Documents\dev\app\flutter_template_project\assets\icon.png` (512x512px) などを今後作成して配置します。
+    - 透過処理なしの `1024 x 1024 px` PNGファイルを用意します。
 2.  **スクリーンショット (Screenshots)**:
-    - 以下の画面状態で実機/エミュレータにて撮影を推奨します。
-      - 1枚目: `HomeScreen` (美しい浮遊オーラボールの全体像)
-      - 2枚目: `RecordScreen` (スライダー操作中の動的カラーチェンジ)
-      - 3枚目: `InsightsScreen` (折れ線グラフと、ExpansionTileが開いた状態の日記タイムライン)
+    - 以下の状態で実機またはシミュレータにて撮影することを推奨します。
+      - 1枚目: `CommBoardScreen` (絵カードグリッドとおしゃべりトレイの全体画面)
+      - 2枚目: `CardEditScreen` (新しいカードを作成する、絵文字やイラストを選択する画面)
+      - 3枚目: `InsightsScreen` (プレミアム機能：よく使う言葉ランキングや、感情別の割合を示す美しいグラフ画面)
+      - 4枚目: `CardVisibilityScreen` (プレミアム機能：チェックを外して不要なカードを非表示にする設定画面)
