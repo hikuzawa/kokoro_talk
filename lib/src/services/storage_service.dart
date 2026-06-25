@@ -280,6 +280,52 @@ class StorageService {
     await box.put('theme_color', color);
   }
 
+  /// 各カードのタップ数を取得します。
+  Map<String, int> getCardTapCounts() {
+    final box = Hive.box(_settingsBoxName);
+    final countsMap = box.get('card_tap_counts', defaultValue: <dynamic, dynamic>{});
+    return Map<String, int>.from(countsMap);
+  }
+
+  /// 指定されたカードのタップ数をインクリメントします。
+  Future<void> incrementCardTapCount(String cardId) async {
+    final box = Hive.box(_settingsBoxName);
+    final counts = getCardTapCounts();
+    counts[cardId] = (counts[cardId] ?? 0) + 1;
+    await box.put('card_tap_counts', counts);
+  }
+
+  /// カードのタップ統計履歴をクリアします。
+  Future<void> clearCardTapCounts() async {
+    final box = Hive.box(_settingsBoxName);
+    await box.put('card_tap_counts', <String, int>{});
+  }
+
+  /// 非表示に設定されているカードのIDリストを取得します。
+  List<String> getHiddenCardIds() {
+    final box = Hive.box(_settingsBoxName);
+    final ids = box.get('hidden_card_ids', defaultValue: <dynamic>[]) as List;
+    return List<String>.from(ids);
+  }
+
+  /// 非表示にするカードのIDリストを保存します。
+  Future<void> saveHiddenCardIds(List<String> ids) async {
+    final box = Hive.box(_settingsBoxName);
+    await box.put('hidden_card_ids', ids);
+  }
+
+  /// 選択されているTTS音声の名前を取得します。
+  String? getSelectedTtsVoice() {
+    final box = Hive.box(_settingsBoxName);
+    return box.get('selected_tts_voice') as String?;
+  }
+
+  /// 選択されたTTS音声の名前を保存します。
+  Future<void> saveSelectedTtsVoice(String? voiceName) async {
+    final box = Hive.box(_settingsBoxName);
+    await box.put('selected_tts_voice', voiceName);
+  }
+
   // --- 既存のMoodEntry用メソッド（互換性確保） ---
 
   /// すべての感情エントリーを取得します（日時の降順）

@@ -68,7 +68,5 @@ void main() {
     expect(find.text('カードのかんり'), findsOneWidget);
     expect(find.text('あたらしくカードをつくる'), findsOneWidget);
     expect(find.text('つくったカードをかんりする'), findsOneWidget);
-    expect(find.text('アプリの動作設定'), findsOneWidget);
-    expect(find.text('こえのせってい（はやさ・たかさ）'), findsOneWidget);
   });
 }

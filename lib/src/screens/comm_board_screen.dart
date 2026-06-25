@@ -2,10 +2,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:vibration/vibration.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../models/card_model.dart';
 import '../services/storage_service.dart';
 import '../services/tts_service.dart';
 import '../theme/aura_theme.dart';
+import '../ad/ad_manager.dart';
 
 /// コミュニケーションボード画面。
 /// 上部にセンテンスバー、中央にカテゴリタブ、下部にタップしやすい大判絵カードグリッドを配置します。
@@ -26,6 +28,10 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
   List<CardModel> _allCards = [];
   bool _isLoading = true;
 
+  // バナー広告用変数
+  BannerAd? _bannerAd;
+  bool _isBannerAdLoaded = false;
+
   @override
   void initState() {
     super.initState();
@@ -35,11 +41,13 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
+      _loadAdIfNeeded();
     });
   }
 
   @override
   void dispose() {
+    _bannerAd?.dispose();
     _tabController.dispose();
     super.dispose();
   }
@@ -51,6 +59,25 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
       _allCards = _storageService.getAllCards();
       _isLoading = false;
     });
+  }
+
+  /// 広告ロード処理 (無料ユーザーかつ実機環境のみ)
+  void _loadAdIfNeeded() {
+    final isPremium = _storageService.isPremium();
+    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
+    if (isPremium || isTest) return;
+
+    _bannerAd = AdManager().createBannerAd(
+      onAdLoaded: (ad) {
+        setState(() {
+          _isBannerAdLoaded = true;
+        });
+      },
+      onAdFailedToLoad: (ad, error) {
+        debugPrint('BannerAd failed to load: $error');
+      },
+    );
+    _bannerAd?.load();
   }
 
   /// 画面が再表示（設定変更や新規カード追加後に戻ってきた場合）された際のデータリロード用
@@ -81,6 +108,9 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
     setState(() {
       _sentenceCards.add(card);
     });
+
+    // タップ統計数の記録
+    await _storageService.incrementCardTapCount(card.id);
 
     final isPremium = _storageService.isPremium();
     final isAutoRead = _storageService.isAutoRead();
@@ -166,9 +196,43 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
                     }).toList(),
                   ),
                 ),
+
+                // 4. 最下部：バナー広告
+                _buildAdWidget(),
               ],
             ),
     );
+  }
+
+  /// バナー広告ウィジェットの構築
+  Widget _buildAdWidget() {
+    final isPremium = _storageService.isPremium();
+    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
+
+    // プレミアムプランは完全非表示
+    if (isPremium) return const SizedBox.shrink();
+
+    // テスト環境の場合はダミーのバナー枠を表示 (クラッシュ回避)
+    if (isTest) {
+      return Container(
+        height: 50,
+        width: double.infinity,
+        color: Colors.amber.shade100,
+        alignment: Alignment.center,
+        child: const Text('広告バナー (プレミアムで非表示化)', style: TextStyle(color: Colors.black54, fontSize: 12, fontWeight: FontWeight.bold)),
+      );
+    }
+
+    if (_isBannerAdLoaded && _bannerAd != null) {
+      return Container(
+        alignment: Alignment.center,
+        width: _bannerAd!.size.width.toDouble(),
+        height: _bannerAd!.size.height.toDouble(),
+        child: AdWidget(ad: _bannerAd!),
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 
   /// センテンスバーの構築
@@ -321,11 +385,15 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
 
   /// カード選択グリッドの構築
   Widget _buildCardGrid(String category) {
-    final cards = _allCards.where((c) => c.category == category).toList();
+    // 非表示設定されているカードを除外する
+    final hiddenCardIds = _storageService.getHiddenCardIds();
+    final cards = _allCards
+        .where((c) => c.category == category && !hiddenCardIds.contains(c.id))
+        .toList();
 
     if (cards.isEmpty) {
       return const Center(
-        child: Text('まだカードがありません。「せってい」からカードをつくれますよ。', style: TextStyle(fontFamily: 'Quicksand')),
+        child: Text('表示できるカードがありません。', style: TextStyle(fontFamily: 'Quicksand')),
       );
     }
 
@@ -381,8 +449,6 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
         ),
       );
     } else if (card.imagePath.startsWith('assets/')) {
-      // プリセット等のアセットファイル（現状アセットはダミー画像になるため、プレースホルダーを返す）
-      // アセットフォルダが無いことによるクラッシュを防ぐため、Image.assetの代わりにアイコンを表示
       IconData categoryIcon = Icons.image;
       switch (card.category) {
         case 'きもち':
@@ -400,11 +466,9 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
       }
       return Icon(categoryIcon, size: size * 0.7, color: _getCategoryColor(card.category));
     } else {
-      // ユーザーが撮影したローカルファイル
-      // ファイルの読み込み失敗でクラッシュしないようエラーハンドラを指定
       try {
         return ClipRRect(
-          borderRadius: BorderRadius.circular(16), // 丸みを増やす
+          borderRadius: BorderRadius.circular(16),
           child: Image.file(
             File(card.imagePath),
             width: size,
@@ -426,7 +490,6 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
 // Soft Tactile (柔らかい触感) 専用のカスタムコンポーネント
 // =====================================================================
 
-/// おもちゃ風の立体的な 3D 凹凸ボタン
 class _Toy3dButton extends StatefulWidget {
   final IconData icon;
   final Color baseColor;
@@ -471,7 +534,7 @@ class _Toy3dButtonState extends State<_Toy3dButton> {
           width: widget.size,
           height: widget.size,
           transform: _isPressed 
-              ? Matrix4.translationValues(0, 4, 0) // 押したときに沈む
+              ? Matrix4.translationValues(0, 4, 0)
               : Matrix4.identity(),
           decoration: AuraTheme.get3dButtonDecoration(
             baseColor: color,
@@ -489,7 +552,6 @@ class _Toy3dButtonState extends State<_Toy3dButton> {
   }
 }
 
-/// 押したときに「少し縮む（squishy）」柔らかい絵カード
 class _TactileCard extends StatefulWidget {
   final CardModel card;
   final Color categoryColor;
@@ -520,7 +582,7 @@ class _TactileCardState extends State<_TactileCard> {
       },
       onTapCancel: () => setState(() => _isPressed = false),
       child: AnimatedScale(
-        scale: _isPressed ? 0.94 : 1.0, // ぷにっと縮む
+        scale: _isPressed ? 0.94 : 1.0,
         duration: const Duration(milliseconds: 80),
         child: Container(
           decoration: AuraTheme.softTactileCardDecoration(widget.categoryColor),

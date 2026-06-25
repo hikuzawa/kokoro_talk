@@ -97,5 +97,32 @@ void main() {
       expect(storageService.isVibrationEnabled(), false);
       expect(storageService.getThemeColor(), 'pastel_pink');
     });
+
+    test('タップカウント、非表示カードリスト、選択TTSボイス名が保存・取得・更新できること', () async {
+      // 1. デフォルト値の検証
+      expect(storageService.getCardTapCounts(), <String, int>{});
+      expect(storageService.getHiddenCardIds(), <String>[]);
+      expect(storageService.getSelectedTtsVoice(), null);
+
+      // 2. タップカウントのインクリメント
+      await storageService.incrementCardTapCount('card_1');
+      await storageService.incrementCardTapCount('card_1');
+      await storageService.incrementCardTapCount('card_2');
+      final counts = storageService.getCardTapCounts();
+      expect(counts['card_1'], 2);
+      expect(counts['card_2'], 1);
+
+      // 3. タップカウントのクリア
+      await storageService.clearCardTapCounts();
+      expect(storageService.getCardTapCounts(), <String, int>{});
+
+      // 4. 非表示カードの保存
+      await storageService.saveHiddenCardIds(['card_1', 'card_3']);
+      expect(storageService.getHiddenCardIds(), ['card_1', 'card_3']);
+
+      // 5. 選択TTSボイスの保存
+      await storageService.saveSelectedTtsVoice('ja-jp-x-female-local');
+      expect(storageService.getSelectedTtsVoice(), 'ja-jp-x-female-local');
+    });
   });
 }
