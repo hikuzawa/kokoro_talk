@@ -112,18 +112,17 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
     // タップ統計数の記録
     await _storageService.incrementCardTapCount(card.id);
 
-    final isPremium = _storageService.isPremium();
     final isAutoRead = _storageService.isAutoRead();
     final isVibrationEnabled = _storageService.isVibrationEnabled();
 
-    // 音声読み上げ設定の連動（無料プランは常に即時再生、プレミアムプランは設定に従う）
-    if (!isPremium || isAutoRead) {
+    // 音声読み上げ設定の連動 (無料・有料問わず設定に従う)
+    if (isAutoRead) {
       // 即座に日本語で音声読み上げ
       await _ttsService.speak(card.name);
     }
 
-    // ハプティクスフィードバック（振動）設定の連動（無料プランは常にON、プレミアムプランは設定に従う）
-    if (!isPremium || isVibrationEnabled) {
+    // ハプティクスフィードバック（振動）設定の連動 (無料・有料問わず設定に従う)
+    if (isVibrationEnabled) {
       try {
         final hasVib = await Vibration.hasVibrator();
         if (hasVib) {

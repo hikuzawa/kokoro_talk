@@ -111,9 +111,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _buildFeatureComparisonRow('こえのキャラクター選択', '標準ボイス固定', 'おにいさん/おねえさんのこえ等'),
                     _buildFeatureComparisonRow('こころ分析レポート', '利用不可', 'よく使う言葉や傾向の可視化'),
                     _buildFeatureComparisonRow('カードの表示・非表示', '利用不可', '認知にあわせた非表示設定'),
-                    _buildFeatureComparisonRow('しんどう（振動）設定', '常にON', '変更可能'),
-                    _buildFeatureComparisonRow('自動おしゃべり設定', '常にON', '変更可能（溜めて再生可）'),
-                    _buildFeatureComparisonRow('プレミアムテーマ色', 'パステルのみ', 'ピンク/ブルー/グリーン'),
                     _buildFeatureComparisonRow('広告表示', '表示あり', '完全非表示'),
                     const SizedBox(height: 24),
                     Center(
@@ -615,10 +612,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.play_circle_outline,
                         title: 'タップで自動おしゃべり',
                         subtitle: 'カードタップ時にその場でおしゃべりします',
-                        isPremiumOnly: true,
                         trailing: Switch(
-                          value: isPremium ? _storageService.isAutoRead() : true,
-                          onChanged: !isPremium ? null : (val) async {
+                          value: _storageService.isAutoRead(),
+                          onChanged: (val) async {
                             await _storageService.saveAutoRead(val);
                             setState(() {});
                           },
@@ -629,10 +625,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.vibration,
                         title: 'しんどうフィードバック',
                         subtitle: 'カードをタップしたときにぷにっと揺らします',
-                        isPremiumOnly: true,
                         trailing: Switch(
-                          value: isPremium ? _storageService.isVibrationEnabled() : true,
-                          onChanged: !isPremium ? null : (val) async {
+                          value: _storageService.isVibrationEnabled(),
+                          onChanged: (val) async {
                             await _storageService.saveVibrationEnabled(val);
                             setState(() {});
                           },
@@ -643,7 +638,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.color_lens_outlined,
                         title: 'テーマカラーのへんこう',
                         subtitle: 'アプリのメインカラーを変更します',
-                        isPremiumOnly: true,
                         onTap: _showThemeColorDialog,
                       ),
                     ],
