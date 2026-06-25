@@ -37,9 +37,11 @@ void main() async {
       }
       PurchasesConfiguration configuration;
       if (Platform.isAndroid) {
-        configuration = PurchasesConfiguration("goog_dummy_key_for_play_store");
+        const apiKey = String.fromEnvironment('RC_API_KEY_ANDROID', defaultValue: 'goog_dummy_key_for_play_store');
+        configuration = PurchasesConfiguration(apiKey);
       } else {
-        configuration = PurchasesConfiguration("appl_dummy_key_for_app_store");
+        const apiKey = String.fromEnvironment('RC_API_KEY_IOS', defaultValue: 'appl_dummy_key_for_app_store');
+        configuration = PurchasesConfiguration(apiKey);
       }
       await Purchases.configure(configuration);
       debugPrint('RevenueCat SDK configured.');
