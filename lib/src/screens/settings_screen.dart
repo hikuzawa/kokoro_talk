@@ -202,32 +202,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     bool isPremiumOnly = false,
   }) {
     final isPremium = _storageService.isPremium();
+    
+    // 無料プランかつプレミアム専用機能の場合は、鍵アイコンをデフォルトにする
+    final Widget defaultTrailing = (isPremiumOnly && !isPremium)
+        ? const Icon(Icons.lock_outline, color: Colors.grey)
+        : const Icon(Icons.chevron_right);
+
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ListTile(
         leading: Icon(icon, color: isPremiumOnly && !isPremium ? Colors.grey : Theme.of(context).primaryColor, size: 28),
-        title: Row(
-          children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            if (isPremiumOnly && !isPremium) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade100,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.amber.shade300),
-                ),
-                child: const Text(
-                  'プレミアム',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.amber),
-                ),
-              ),
-            ]
-          ],
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
         subtitle: Text(subtitle, style: const TextStyle(fontSize: 13)),
-        trailing: trailing ?? const Icon(Icons.chevron_right),
+        trailing: trailing ?? defaultTrailing,
         onTap: () {
           if (isPremiumOnly && !isPremium) {
             _showPremiumBenefitsDialog();
@@ -317,11 +309,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// 日本語話者ボイス選択ダイアログ (プレミアム専用)
-  void _showTtsVoiceDialog() async {
-    final voices = await _ttsService.getAvailableJapaneseVoices();
+  void _showTtsVoiceDialog() {
     final selectedVoice = _storageService.getSelectedTtsVoice();
-
-    if (!mounted) return;
 
     showDialog(
       context: context,
@@ -330,47 +319,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: const Text('こえのキャラクター選択', style: TextStyle(fontWeight: FontWeight.bold)),
           content: SizedBox(
             width: double.maxFinite,
-            height: 250,
+            height: 300,
             child: ListView(
               shrinkWrap: true,
               children: [
-                // 標準ボイス
-                RadioListTile<String?>(
-                  title: const Text('標準音声（デフォルト）', style: TextStyle(fontWeight: FontWeight.bold)),
-                  value: null,
-                  groupValue: selectedVoice,
-                  activeColor: Theme.of(context).primaryColor,
-                  onChanged: (val) async {
-                    await _ttsService.updateVoice(null);
-                    if (!context.mounted) return;
-                    Navigator.of(context).pop();
-                    setState(() {});
-                  },
-                ),
-                // 検出されたボイス
-                ...voices.where((v) => v != '標準音声（システムデフォルト）').map((voice) {
-                  String displayName = voice;
-                  // Google音声等のIDを少しシンプルにして表示
-                  if (voice.contains('ja-jp-x')) {
-                    final suffix = voice.split('-').last;
-                    displayName = 'キャラクター $suffix';
-                  } else if (voice.length > 20) {
-                    displayName = '${voice.substring(0, 18)}...';
-                  }
-                  return RadioListTile<String?>(
-                    title: Text(displayName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    subtitle: Text('ID: $voice', style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                    value: voice,
-                    groupValue: selectedVoice,
-                    activeColor: Theme.of(context).primaryColor,
-                    onChanged: (val) async {
-                      await _ttsService.updateVoice(val);
-                      if (!context.mounted) return;
-                      Navigator.of(context).pop();
-                      setState(() {});
-                    },
-                  );
-                }),
+                _buildVoiceRadioTile('標準音声（システムデフォルト）', null, selectedVoice),
+                _buildVoiceRadioTile('おねえさんのこえ (高い女性の声)', 'oneesan', selectedVoice),
+                _buildVoiceRadioTile('おにいさんのこえ (少し低い男性の声)', 'oniisan', selectedVoice),
+                _buildVoiceRadioTile('アニメ声 (かわいい高い声)', 'anime', selectedVoice),
+                _buildVoiceRadioTile('落ち着いたお兄さん (低い男性の声)', 'ojisan', selectedVoice),
               ],
             ),
           ),
@@ -381,6 +338,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ],
         );
+      },
+    );
+  }
+
+  Widget _buildVoiceRadioTile(String label, String? value, String? groupValue) {
+    return RadioListTile<String?>(
+      title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+      value: value,
+      groupValue: groupValue,
+      activeColor: Theme.of(context).primaryColor,
+      onChanged: (val) async {
+        final navigator = Navigator.of(context);
+        await _ttsService.updateVoice(val);
+        navigator.pop();
+        setState(() {});
       },
     );
   }
