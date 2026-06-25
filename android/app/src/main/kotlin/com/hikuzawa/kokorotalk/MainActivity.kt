@@ -1,4 +1,4 @@
-package com.hikuzawa.focus_sound_mixer
+package com.hikuzawa.kokorotalk
 
 import io.flutter.embedding.android.FlutterActivity
 

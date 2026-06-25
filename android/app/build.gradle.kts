@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.hikuzawa.focus_sound_mixer"
+    namespace = "com.hikuzawa.kokorotalk"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.hikuzawa.focus_sound_mixer"
+        applicationId = "com.hikuzawa.kokorotalk"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

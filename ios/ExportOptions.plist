@@ -16,7 +16,7 @@
 	<true/>
 	<key>provisioningProfiles</key>
 	<dict>
-		<key>com.hikuzawa.focus-sound-mixer</key>
+		<key>com.hikuzawa.kokorotalk</key>
 		<string>App Store Profile</string>
 	</dict>
 </dict>
