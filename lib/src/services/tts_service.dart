@@ -114,7 +114,7 @@ class TtsService {
     double finalRate = baseRate;
     String? voiceToSet;
 
-    if (selectedVoice != null && _storageService.isPremium()) {
+    if (selectedVoice != null) {
       if (selectedVoice == 'oneesan' || selectedVoice == 'oniisan' || selectedVoice == 'anime' || selectedVoice == 'ojisan') {
         // 日本語ボイスリストを取得して男女に分類
         final grouped = await _getGroupedJapaneseVoices();

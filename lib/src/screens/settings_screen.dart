@@ -108,7 +108,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const Text('月額 300円 で以下のすべてのプレミアム機能が解放されます。', style: TextStyle(fontSize: 14)),
                     const SizedBox(height: 16),
                     _buildFeatureComparisonRow('カスタムカード作成', '5枚まで', '無制限'),
-                    _buildFeatureComparisonRow('こえのキャラクター選択', '標準ボイス固定', 'おにいさん/おねえさんのこえ等'),
                     _buildFeatureComparisonRow('こころ分析レポート', '利用不可', 'よく使う言葉や傾向の可視化'),
                     _buildFeatureComparisonRow('カードの表示・非表示', '利用不可', '認知にあわせた非表示設定'),
                     _buildFeatureComparisonRow('広告表示', '表示あり', '完全非表示'),
@@ -577,7 +576,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.record_voice_over_outlined,
                         title: 'こえのキャラクター選択',
                         subtitle: 'おねえさんのこえ、おにいさんのこえ等を選択します',
-                        isPremiumOnly: true,
                         onTap: _showTtsVoiceDialog,
                       ),
                       _buildSettingTile(
