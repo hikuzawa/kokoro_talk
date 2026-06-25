@@ -7,9 +7,10 @@
 ## 1. 主な変更点と実装内容
 
 ### 1.1. プロジェクト設定と環境構築
-- **[pubspec.yaml](file:///c:/Users/81801/Documents/dev/app/kokoro_talk/pubspec.yaml)**
+- **[pubspec.yaml](file:///C:/Users/81801/Documents/dev/app/kokoro_talk/pubspec.yaml)**
   - 音声合成用の `flutter_tts`、画像選択用の `image_picker`、触覚フィードバック用の `vibration` を追加。
   - コード生成用の `hive_generator` と `build_runner` を追加し、環境構築を完了。
+  - アプリアイコン自動生成用の `flutter_launcher_icons` を追加。
 
 ### 1.2. データモデルの実装 (Hiveモデル)
 Hiveを用いたローカルデータの永続化のため、以下のモデルクラスを定義し、アダプターを自動生成しました。
@@ -45,6 +46,12 @@ Hiveを用いたローカルデータの永続化のため、以下のモデル�
   - `image_picker` を用いて、カメラで撮った写真やギャラリー画像でオリジナル絵カードを作成・保存する画面。
 - **`MainNavigationScreen` (`lib/src/screens/main_navigation_screen.dart`)**:
   - ボトムナビゲーションによる「こころトーク」「スケジュール」「設定」の画面切り替え（設定タップ時は保護者ゲートを表示）。
+
+### 1.5. アプリアイコンの追加と適用
+- **元画像の生成と配置**:
+  - アプリのテーマカラーであるラベンダーブルー（#8A88FF）とパステルピンク（#FFB5B5）を基調とし、コミュニケーションを表現する「吹き出しとハート」をシンボルとしたiOSスタイルのモダンなアプリアイコンを生成し、[icon.png](file:///C:/Users/81801/Documents/dev/app/kokoro_talk/assets/icon.png) に配置。
+- **マルチプラットフォームアイコンの自動生成**:
+  - `flutter_launcher_icons` を用いて、Android/iOSネイティブ用に最適な解像度のアプリアイコンを自動生成・適用しました。
 
 ---
 
