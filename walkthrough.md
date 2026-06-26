@@ -11,6 +11,7 @@
   - 音声合成用の `flutter_tts`、画像選択用の `image_picker`、触覚フィードバック用の `vibration` を追加。
   - コード生成用の `hive_generator` と `build_runner` を追加し、環境構築を完了。
   - アプリアイコン自動生成用の `flutter_launcher_icons` を追加。
+  - ビルドエラー修正のため、`purchases_flutter` を `^6.20.0` から `^10.3.0` にアップデート。
 
 ### 1.2. データモデルの実装 (Hiveモデル)
 Hiveを用いたローカルデータの永続化のため、以下のモデルクラスを定義し、アダプターを自動生成しました。
@@ -52,6 +53,13 @@ Hiveを用いたローカルデータの永続化のため、以下のモデル�
   - アプリのテーマカラーであるラベンダーブルー（#8A88FF）とパステルピンク（#FFB5B5）を基調とし、コミュニケーションを表現する「吹き出しとハート」をシンボルとしたiOSスタイルのモダンなアプリアイコンを生成し、[icon.png](file:///C:/Users/81801/Documents/dev/app/kokoro_talk/assets/icon.png) に配置。
 - **マルチプラットフォームアイコンの自動生成**:
   - `flutter_launcher_icons` を用いて、Android/iOSネイティブ用に最適な解像度のアプリアイコンを自動生成・適用しました。
+
+### 1.6. purchases_flutter のバージョンアップとビルドエラー修正
+- **発生していた問題**:
+  - Flutter 3.29以降で Android v1 embedding (`PluginRegistry.Registrar`) が削除されたため、古い `purchases_flutter` (`v6.30.2`) で `compileDebugJavaWithJavac` エラーが発生しビルドが失敗していた。
+- **対処内容**:
+  - `purchases_flutter` を `^10.3.0` にアップグレード。
+  - `PurchaseResult` に戻り値の型が変わった `Purchases.purchasePackage(package)` のコード ([settings_screen.dart](file:///C:/Users/81801/Documents/dev/app/kokoro_talk/lib/src/screens/settings_screen.dart#L175-L176)) を最新のAPI構造に合わせて修正。
 
 ---
 
