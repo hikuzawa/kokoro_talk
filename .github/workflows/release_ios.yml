@@ -1,9 +1,9 @@
 name: iOS Auto Release to App Store
 
 on:
-  push:
-    branches:
-      - main
+  # push:
+  #   branches:
+  #     - main
   # GitHubコンソールから手動での実行も可能にします
   workflow_dispatch:
 
