@@ -172,8 +172,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             final offerings = await Purchases.getOfferings();
                             if (offerings.current != null && offerings.current!.availablePackages.isNotEmpty) {
                               final package = offerings.current!.availablePackages.first;
-                              final purchaserInfo = await Purchases.purchasePackage(package);
-                              final isEntitled = purchaserInfo.entitlements.all['premium_entitlement']?.isActive ?? false;
+                              final purchaseResult = await Purchases.purchasePackage(package);
+                              final isEntitled = purchaseResult.customerInfo.entitlements.all['premium_entitlement']?.isActive ?? false;
                               await _storageService.savePremium(isEntitled);
                               
                               if (!context.mounted) return;
