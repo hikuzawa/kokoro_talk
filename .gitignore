@@ -51,3 +51,11 @@ global_secrets.env
 google-play-api-key.json
 google-services.json
 GoogleService-Info.plist
+
+# Android リリース署名（絶対にコミットしないこと）
+android/key.properties
+*.jks
+*.keystore
+
+# 開発中のログ
+run_log.txt

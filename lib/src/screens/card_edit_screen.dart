@@ -25,6 +25,7 @@ class _CardEditScreenState extends State<CardEditScreen> {
   XFile? _imageFile;
   final ImagePicker _picker = ImagePicker();
   CardSourceType _sourceType = CardSourceType.photo;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -74,16 +75,15 @@ class _CardEditScreenState extends State<CardEditScreen> {
     }
 
     String pathValue = '';
-    
-    if (_sourceType == CardSourceType.photo) {
-      if (_imageFile == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('しゃしんを えらんでください。')),
-        );
-        return;
-      }
-      pathValue = _imageFile!.path;
-    } else if (_sourceType == CardSourceType.emoji) {
+
+    if (_sourceType == CardSourceType.photo && _imageFile == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('しゃしんを えらんでください。')),
+      );
+      return;
+    }
+
+    if (_sourceType == CardSourceType.emoji) {
       final emoji = _emojiController.text.trim();
       if (emoji.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -92,7 +92,7 @@ class _CardEditScreenState extends State<CardEditScreen> {
         return;
       }
       pathValue = 'emoji:$emoji';
-    } else {
+    } else if (_sourceType == CardSourceType.textOnly) {
       pathValue = 'text:'; // 画像なし（名前のみ）
     }
 
@@ -104,6 +104,23 @@ class _CardEditScreenState extends State<CardEditScreen> {
     if (!isPremium && customCardsCount >= 5) {
       _showPremiumLimitDialog();
       return;
+    }
+
+    // 写真は image_picker のキャッシュ領域に置かれ、OSにいつ削除されてもおかしくない。
+    // アプリ専用ディレクトリへコピーし、端末のパス変更にも耐える相対参照で保存する。
+    if (_sourceType == CardSourceType.photo) {
+      setState(() => _isSaving = true);
+      try {
+        pathValue = await storageService.persistCardImage(_imageFile!.path);
+      } catch (e) {
+        debugPrint('Failed to persist card image: $e');
+        if (!mounted) return;
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('しゃしんの ほぞんに しっぱいしました。')),
+        );
+        return;
+      }
     }
 
     // ユニークなIDで新規カスタムカードを生成
@@ -118,6 +135,7 @@ class _CardEditScreenState extends State<CardEditScreen> {
     await storageService.saveCard(card);
 
     if (mounted) {
+      setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('「${card.name}」カードをつくりました！')),
       );
@@ -232,6 +250,7 @@ class _CardEditScreenState extends State<CardEditScreen> {
                     icon: const Icon(Icons.arrow_drop_down, size: 30),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87),
                     items: const [
+                      DropdownMenuItem(value: 'きほん', child: Text('きほん')),
                       DropdownMenuItem(value: 'きもち', child: Text('きもち')),
                       DropdownMenuItem(value: 'たべもの', child: Text('たべもの')),
                       DropdownMenuItem(value: 'あくしょん', child: Text('あくしょん')),
@@ -262,8 +281,14 @@ class _CardEditScreenState extends State<CardEditScreen> {
                       borderRadius: BorderRadius.circular(24),
                     ),
                   ),
-                  onPressed: _save,
-                  child: const Text('ほぞんする', style: TextStyle(fontSize: 18)),
+                  onPressed: _isSaving ? null : _save,
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                        )
+                      : const Text('ほぞんする', style: TextStyle(fontSize: 18)),
                 ),
               ),
             ],
@@ -398,7 +423,6 @@ class _CardEditScreenState extends State<CardEditScreen> {
                 child: Text(
                   text,
                   style: const TextStyle(
-                    fontFamily: 'Quicksand',
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
                     color: AuraTheme.pastelTextPrimary,

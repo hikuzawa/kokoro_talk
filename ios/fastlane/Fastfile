@@ -3,6 +3,18 @@
 
 default_platform(:ios)
 
+# 本番用のキー・広告IDはソースに含めず、環境変数から --dart-define で注入します。
+def dart_defines
+  {
+    "RC_API_KEY_IOS"          => ENV["RC_API_KEY_IOS"],
+    "ADMOB_BANNER_IOS"        => ENV["ADMOB_BANNER_IOS"],
+    "ADMOB_INTERSTITIAL_IOS"  => ENV["ADMOB_INTERSTITIAL_IOS"],
+    "PRIVACY_POLICY_URL"      => ENV["PRIVACY_POLICY_URL"],
+  }.reject { |_, v| v.nil? || v.empty? }
+   .map { |k, v| "--dart-define=#{k}=#{v}" }
+   .join(" ")
+end
+
 platform :ios do
   desc "Appleの証明書とプロビジョニングプロファイルを自動的に同期・取得します (Match)"
   lane :sync_certificates do
@@ -31,12 +43,16 @@ platform :ios do
 
     # 3. FlutterでiOS用のアーカイブ (ipa) をビルド
     Dir.chdir("../..") do
-      sh("flutter build ipa --release --export-options-plist=ios/Runner/ExportOptions.plist")
+      sh("flutter build ipa --release --export-options-plist=ios/ExportOptions.plist #{dart_defines}")
     end
 
     # 4. App Store ConnectのTestFlightにアップロード
+    # IPA名はアプリの表示名から決まるため、ファイル名を決め打ちせず検出する。
+    ipa_path = Dir.glob(File.expand_path("../../build/ios/ipa/*.ipa", __dir__)).first
+    UI.user_error!("ビルド済みのIPAが見つかりませんでした。") if ipa_path.nil?
+
     upload_to_testflight(
-      ipa: "../build/ios/ipa/flutter_template_project.ipa",
+      ipa: ipa_path,
       skip_waiting_for_build_processing: true # アップロード完了後の処理待ちをスキップ（CI実行時間節約）
     )
   end

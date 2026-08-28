@@ -56,6 +56,10 @@ jobs:
 
 
 
+      # リリース署名用のキーストアを復元
+      - name: Restore Android keystore
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/upload-keystore.jks
+
       # Google Play Console用の認証情報を書き出し
       - name: Decrypt Play Store JSON Key
         run: echo "${{ secrets.PLAY_STORE_JSON_KEY }}" > android/fastlane/google-play-api-key.json
@@ -65,11 +69,18 @@ jobs:
         run: fastlane release_internal
         working-directory: android
         env:
-          # アプリ署名用のキーストア情報（必要に応じて設定）
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          # アプリ署名用のキーストア情報
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/upload-keystore.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # AdMob アプリID（AndroidManifest へ注入）
+          ADMOB_APP_ID_ANDROID: ${{ secrets.ADMOB_APP_ID_ANDROID }}
+          # Dartコードへ --dart-define で渡す本番用の値
+          RC_API_KEY_ANDROID: ${{ secrets.RC_API_KEY_ANDROID }}
+          ADMOB_BANNER_ANDROID: ${{ secrets.ADMOB_BANNER_ANDROID }}
+          ADMOB_INTERSTITIAL_ANDROID: ${{ secrets.ADMOB_INTERSTITIAL_ANDROID }}
+          PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
 
   # 3. iOSのビルドおよびデプロイジョブ
   build_and_deploy_ios:
@@ -110,4 +121,9 @@ jobs:
           APP_STORE_CONNECT_API_KEY_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER }}
           APP_STORE_CONNECT_API_KEY_KEY: ${{ secrets.ASC_API_KEY_CONTENT }}
+          # Dartコードへ --dart-define で渡す本番用の値
+          RC_API_KEY_IOS: ${{ secrets.RC_API_KEY_IOS }}
+          ADMOB_BANNER_IOS: ${{ secrets.ADMOB_BANNER_IOS }}
+          ADMOB_INTERSTITIAL_IOS: ${{ secrets.ADMOB_INTERSTITIAL_IOS }}
+          PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
           is_ci: true

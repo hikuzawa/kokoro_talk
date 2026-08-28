@@ -1,10 +1,12 @@
 # ios/fastlane/Appfile
 # Apple Developer PortalおよびApp Store Connectへの接続設定を行います。
 
-app_identifier("com.example.template.flutterTemplateProject") # App Store Connect上のApp ID (Bundle ID)
-apple_id("your-apple-id@example.com") # Apple Developer アカウントのメールアドレス
+app_identifier("com.hikuzawa.kokorotalk") # App Store Connect上のApp ID (Bundle ID)
+apple_id("aito.hikuzawa@gmail.com") # Apple Developer アカウントのメールアドレス
 
-itc_team_id("YOUR_ITC_TEAM_ID") # App Store ConnectのチームID（複数チームに所属している場合必須）
-team_id("YOUR_TEAM_ID") # Apple Developer PortalのチームID
+team_id("6GL9NKHVDK") # Apple Developer PortalのチームID
+# itc_team_id は App Store Connect API キー認証では不要のため未設定にしています。
+# 複数チームに所属していてアップロード先の判別に失敗する場合のみ設定してください。
+# itc_team_id("XXXXXXXX")
 
-# 詳細な解説は docs/4_store_metadata_template.md を参照してください。
+# 詳細な解説は docs/6_release_checklist.md を参照してください。

@@ -1,24 +1,48 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import '../models/card_model.dart';
-import '../models/mood_entry.dart';
 
 /// アプリ全体の永続化ストレージおよびデータベースの管理サービス。
-/// 絵カード、環境設定、既存の感情日記データをHiveで永続化します。
+/// 絵カードと環境設定をHiveで永続化します。
 class StorageService {
   static const String _cardBoxName = 'cards_box';
   static const String _settingsBoxName = 'settings_box';
-  static const String _moodBoxName = 'mood_entries_box';
+
+  /// プリセットカードの定義バージョン。
+  /// 定義を更新したらこの値を上げると、既存ユーザーにも新しいプリセットが反映されます。
+  static const int presetVersion = 2;
+
+  /// カスタムカードの画像を保存するディレクトリ（アプリのドキュメント領域配下）。
+  Directory? _imagesDir;
+
+  /// カスタムカード画像の保存先ディレクトリ。init() 後に利用できます。
+  Directory? get imagesDir => _imagesDir;
 
   /// Hiveデータベースの初期化と各モデルのアダプター登録を行います。
   /// [databasePath] が指定された場合は、テスト用途などのために Hive.init(path) を使用します。
   Future<void> init({String? databasePath}) async {
     if (databasePath != null) {
       Hive.init(databasePath);
+      _imagesDir = Directory('$databasePath/card_images');
     } else {
       await Hive.initFlutter();
+      try {
+        final docsDir = await getApplicationDocumentsDirectory();
+        _imagesDir = Directory('${docsDir.path}/card_images');
+      } catch (e) {
+        debugPrint('Failed to resolve documents directory: $e');
+      }
+    }
+
+    try {
+      if (_imagesDir != null && !await _imagesDir!.exists()) {
+        await _imagesDir!.create(recursive: true);
+      }
+    } catch (e) {
+      debugPrint('Failed to create card image directory: $e');
     }
 
     // 重複登録を避けるため、未登録の場合のみアダプターを登録
@@ -29,145 +53,148 @@ class StorageService {
     // 各データ用ボックスをオープン
     await Hive.openBox<CardModel>(_cardBoxName);
     await Hive.openBox(_settingsBoxName);
-    await Hive.openBox(_moodBoxName);
 
-    // プリセット絵カードの自動登録ロジック
-    await _initPresetCardsIfNeeded();
+    // プリセット絵カードの登録・更新
+    await _syncPresetCards();
   }
 
-  /// 初期起動時にプリセットカード（きもち、たべもの、あくしょん、ばしょ）を自動登録する
-  Future<void> _initPresetCardsIfNeeded() async {
-    final box = Hive.box<CardModel>(_cardBoxName);
-    if (box.isEmpty) {
-      final List<CardModel> presets = [
-        // カテゴリ: きもち
-        CardModel(
-          id: 'preset_feeling_happy',
-          name: 'うれしい',
-          imagePath: 'assets/images/preset/happy.png',
-          category: 'きもち',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_feeling_sad',
-          name: 'かなしい',
-          imagePath: 'assets/images/preset/sad.png',
-          category: 'きもち',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_feeling_angry',
-          name: 'おこる',
-          imagePath: 'assets/images/preset/angry.png',
-          category: 'きもち',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_feeling_tired',
-          name: 'つかれた',
-          imagePath: 'assets/images/preset/tired.png',
-          category: 'きもち',
-          isPreset: true,
-        ),
+  /// カスタムカードの画像ファイルを「相対参照」に変換した保存用パスへ解決します。
+  ///
+  /// 端末のアプリ領域の絶対パスはOSアップデートやアプリ再インストールで変わるため、
+  /// `local:ファイル名` の形式で保存し、表示時にこのメソッドで実体パスへ復元します。
+  /// 旧バージョンで保存された絶対パスもそのまま解決できます。
+  String? resolveImagePath(String storedPath) {
+    if (storedPath.startsWith('local:')) {
+      final dir = _imagesDir;
+      if (dir == null) return null;
+      return '${dir.path}/${storedPath.substring(6)}';
+    }
+    return storedPath;
+  }
 
-        // カテゴリ: たべもの
-        CardModel(
-          id: 'preset_food_rice',
-          name: 'ごはん',
-          imagePath: 'assets/images/preset/rice.png',
-          category: 'たべもの',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_food_water',
-          name: 'おみず',
-          imagePath: 'assets/images/preset/water.png',
-          category: 'たべもの',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_food_apple',
-          name: 'りんご',
-          imagePath: 'assets/images/preset/apple.png',
-          category: 'たべもの',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_food_milk',
-          name: 'ぎゅうにゅう',
-          imagePath: 'assets/images/preset/milk.png',
-          category: 'たべもの',
-          isPreset: true,
-        ),
+  /// 選択された画像をアプリ専用ディレクトリへコピーし、保存用の `local:` パスを返します。
+  Future<String> persistCardImage(String sourcePath) async {
+    final dir = _imagesDir;
+    if (dir == null) return sourcePath;
 
-        // カテゴリ: あくしょん
-        CardModel(
-          id: 'preset_action_toilet',
-          name: 'トイレ',
-          imagePath: 'assets/images/preset/toilet.png',
-          category: 'あくしょん',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_action_sleep',
-          name: 'ねる',
-          imagePath: 'assets/images/preset/sleep.png',
-          category: 'あくしょん',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_action_play',
-          name: 'あそぶ',
-          imagePath: 'assets/images/preset/play.png',
-          category: 'あくしょん',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_action_cleanup',
-          name: 'かたづけ',
-          imagePath: 'assets/images/preset/cleanup.png',
-          category: 'あくしょん',
-          isPreset: true,
-        ),
+    final ext = sourcePath.contains('.') ? sourcePath.split('.').last.toLowerCase() : 'jpg';
+    final fileName = 'card_${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final destination = File('${dir.path}/$fileName');
+    await File(sourcePath).copy(destination.path);
+    return 'local:$fileName';
+  }
 
-        // カテゴリ: ばしょ
-        CardModel(
-          id: 'preset_place_home',
-          name: 'いえ',
-          imagePath: 'assets/images/preset/home.png',
-          category: 'ばしょ',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_place_school',
-          name: 'がっこう',
-          imagePath: 'assets/images/preset/school.png',
-          category: 'ばしょ',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_place_park',
-          name: 'こうえん',
-          imagePath: 'assets/images/preset/park.png',
-          category: 'ばしょ',
-          isPreset: true,
-        ),
-        CardModel(
-          id: 'preset_place_room',
-          name: 'おへや',
-          imagePath: 'assets/images/preset/room.png',
-          category: 'ばしょ',
-          isPreset: true,
-        ),
-      ];
-
-      for (var card in presets) {
-        await box.put(card.id, card);
+  /// カスタムカードに紐づく画像ファイルを削除します（存在しない場合は何もしません）。
+  Future<void> _deleteCardImage(String storedPath) async {
+    if (!storedPath.startsWith('local:')) return;
+    try {
+      final resolved = resolveImagePath(storedPath);
+      if (resolved == null) return;
+      final file = File(resolved);
+      if (await file.exists()) {
+        await file.delete();
       }
+    } catch (e) {
+      debugPrint('Failed to delete card image: $e');
     }
   }
 
-  // --- 絵カード (CardModel) 関連 of 操作 ---
+  /// プリセット絵カードの定義。
+  ///
+  /// 画像アセットではなく絵文字で表現することで、1枚ごとに見た目がはっきり異なり、
+  /// アプリ本体のサイズも増やさずに済みます。
+  static const List<Map<String, String>> presetCardDefinitions = [
+    // カテゴリ: きほん（AACの中核語彙。要求・拒否・応答の基本）
+    {'id': 'preset_basic_yes', 'name': 'はい', 'emoji': '⭕', 'category': 'きほん'},
+    {'id': 'preset_basic_no', 'name': 'いや', 'emoji': '❌', 'category': 'きほん'},
+    {'id': 'preset_basic_help', 'name': 'たすけて', 'emoji': '🙋', 'category': 'きほん'},
+    {'id': 'preset_basic_want', 'name': 'ちょうだい', 'emoji': '🤲', 'category': 'きほん'},
+    {'id': 'preset_basic_more', 'name': 'もっと', 'emoji': '➕', 'category': 'きほん'},
+    {'id': 'preset_basic_finish', 'name': 'おわり', 'emoji': '🏁', 'category': 'きほん'},
+    {'id': 'preset_basic_wait', 'name': 'まって', 'emoji': '✋', 'category': 'きほん'},
+    {'id': 'preset_basic_thanks', 'name': 'ありがとう', 'emoji': '🙏', 'category': 'きほん'},
+
+    // カテゴリ: きもち
+    {'id': 'preset_feeling_happy', 'name': 'うれしい', 'emoji': '😊', 'category': 'きもち'},
+    {'id': 'preset_feeling_sad', 'name': 'かなしい', 'emoji': '😢', 'category': 'きもち'},
+    {'id': 'preset_feeling_angry', 'name': 'おこる', 'emoji': '😠', 'category': 'きもち'},
+    {'id': 'preset_feeling_tired', 'name': 'つかれた', 'emoji': '🥱', 'category': 'きもち'},
+    {'id': 'preset_feeling_scared', 'name': 'こわい', 'emoji': '😨', 'category': 'きもち'},
+    {'id': 'preset_feeling_pain', 'name': 'いたい', 'emoji': '🤕', 'category': 'きもち'},
+    {'id': 'preset_feeling_fun', 'name': 'たのしい', 'emoji': '🥳', 'category': 'きもち'},
+    {'id': 'preset_feeling_like', 'name': 'すき', 'emoji': '💖', 'category': 'きもち'},
+
+    // カテゴリ: たべもの
+    {'id': 'preset_food_rice', 'name': 'ごはん', 'emoji': '🍚', 'category': 'たべもの'},
+    {'id': 'preset_food_water', 'name': 'おみず', 'emoji': '💧', 'category': 'たべもの'},
+    {'id': 'preset_food_apple', 'name': 'りんご', 'emoji': '🍎', 'category': 'たべもの'},
+    {'id': 'preset_food_milk', 'name': 'ぎゅうにゅう', 'emoji': '🥛', 'category': 'たべもの'},
+    {'id': 'preset_food_bread', 'name': 'ぱん', 'emoji': '🍞', 'category': 'たべもの'},
+    {'id': 'preset_food_snack', 'name': 'おかし', 'emoji': '🍪', 'category': 'たべもの'},
+    {'id': 'preset_food_juice', 'name': 'ジュース', 'emoji': '🧃', 'category': 'たべもの'},
+    {'id': 'preset_food_fruit', 'name': 'くだもの', 'emoji': '🍌', 'category': 'たべもの'},
+
+    // カテゴリ: あくしょん
+    {'id': 'preset_action_toilet', 'name': 'トイレ', 'emoji': '🚽', 'category': 'あくしょん'},
+    {'id': 'preset_action_sleep', 'name': 'ねる', 'emoji': '😴', 'category': 'あくしょん'},
+    {'id': 'preset_action_play', 'name': 'あそぶ', 'emoji': '🧸', 'category': 'あくしょん'},
+    {'id': 'preset_action_cleanup', 'name': 'かたづけ', 'emoji': '🧹', 'category': 'あくしょん'},
+    {'id': 'preset_action_eat', 'name': 'たべる', 'emoji': '🍽️', 'category': 'あくしょん'},
+    {'id': 'preset_action_wash', 'name': 'てをあらう', 'emoji': '🧼', 'category': 'あくしょん'},
+    {'id': 'preset_action_go', 'name': 'いく', 'emoji': '🚶', 'category': 'あくしょん'},
+    {'id': 'preset_action_read', 'name': 'えほん', 'emoji': '📖', 'category': 'あくしょん'},
+
+    // カテゴリ: ばしょ
+    {'id': 'preset_place_home', 'name': 'いえ', 'emoji': '🏠', 'category': 'ばしょ'},
+    {'id': 'preset_place_school', 'name': 'がっこう', 'emoji': '🏫', 'category': 'ばしょ'},
+    {'id': 'preset_place_park', 'name': 'こうえん', 'emoji': '🏞️', 'category': 'ばしょ'},
+    {'id': 'preset_place_room', 'name': 'おへや', 'emoji': '🛏️', 'category': 'ばしょ'},
+    {'id': 'preset_place_shop', 'name': 'おみせ', 'emoji': '🏪', 'category': 'ばしょ'},
+    {'id': 'preset_place_hospital', 'name': 'びょういん', 'emoji': '🏥', 'category': 'ばしょ'},
+    {'id': 'preset_place_car', 'name': 'くるま', 'emoji': '🚗', 'category': 'ばしょ'},
+    {'id': 'preset_place_outside', 'name': 'そと', 'emoji': '🌳', 'category': 'ばしょ'},
+  ];
+
+  /// プリセット絵カードを登録・更新します。
+  ///
+  /// [presetVersion] が上がったときだけ書き込むため、通常起動時のコストはほぼゼロです。
+  /// ユーザーが作成したカスタムカードには一切触れません。
+  Future<void> _syncPresetCards() async {
+    final cardBox = Hive.box<CardModel>(_cardBoxName);
+    final settingsBox = Hive.box(_settingsBoxName);
+
+    final storedVersion = settingsBox.get('preset_version', defaultValue: 0) as int;
+    if (storedVersion >= presetVersion && cardBox.isNotEmpty) return;
+
+    final validIds = <String>{};
+    for (final def in presetCardDefinitions) {
+      final id = def['id']!;
+      validIds.add(id);
+      await cardBox.put(
+        id,
+        CardModel(
+          id: id,
+          name: def['name']!,
+          imagePath: 'emoji:${def['emoji']!}',
+          category: def['category']!,
+          isPreset: true,
+        ),
+      );
+    }
+
+    // 定義から外れた古いプリセットカードを削除（カスタムカードは対象外）
+    final staleIds = cardBox.values
+        .where((c) => c.isPreset && !validIds.contains(c.id))
+        .map((c) => c.id)
+        .toList();
+    for (final id in staleIds) {
+      await cardBox.delete(id);
+    }
+
+    await settingsBox.put('preset_version', presetVersion);
+  }
+
+  // --- 絵カード (CardModel) 関連の操作 ---
   
   /// すべての絵カードを取得します。
   List<CardModel> getAllCards() {
@@ -188,11 +215,13 @@ class StorageService {
   }
 
   /// 絵カードを削除します（プリセットカードは削除できないように保護します）。
+  /// 写真から作成したカードの場合は、実体の画像ファイルもあわせて削除します。
   Future<void> deleteCard(String id) async {
     final box = Hive.box<CardModel>(_cardBoxName);
     final card = box.get(id);
     if (card != null && !card.isPreset) {
       await box.delete(id);
+      await _deleteCardImage(card.imagePath);
     }
   }
 
@@ -345,58 +374,5 @@ class StorageService {
   Future<void> saveSelectedTtsVoice(String? voiceName) async {
     final box = Hive.box(_settingsBoxName);
     await box.put('selected_tts_voice', voiceName);
-  }
-
-  // --- 既存のMoodEntry用メソッド（互換性確保） ---
-
-  /// すべての感情エントリーを取得します（日時の降順）
-  List<MoodEntry> getAllEntries() {
-    try {
-      final box = Hive.box(_moodBoxName);
-      final List<MoodEntry> entries = [];
-
-      for (var key in box.keys) {
-        final data = box.get(key);
-        if (data is Map) {
-          entries.add(MoodEntry.fromMap(data));
-        }
-      }
-
-      entries.sort((a, b) => b.timestamp.compareTo(a.timestamp));
-      return entries;
-    } catch (e) {
-      debugPrint('Error getting all entries: $e');
-      return [];
-    }
-  }
-
-  /// 感情エントリーを保存または更新します。
-  Future<void> saveEntry(MoodEntry entry) async {
-    try {
-      final box = Hive.box(_moodBoxName);
-      await box.put(entry.id, entry.toMap());
-    } catch (e) {
-      debugPrint('Error saving entry: $e');
-    }
-  }
-
-  /// 感情エントリーを削除します。
-  Future<void> deleteEntry(String id) async {
-    try {
-      final box = Hive.box(_moodBoxName);
-      await box.delete(id);
-    } catch (e) {
-      debugPrint('Error deleting entry: $e');
-    }
-  }
-
-  /// すべての感情エントリーを削除します。
-  Future<void> clearAll() async {
-    try {
-      final box = Hive.box(_moodBoxName);
-      await box.clear();
-    } catch (e) {
-      debugPrint('Error clearing database: $e');
-    }
   }
 }

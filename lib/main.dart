@@ -1,23 +1,20 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'src/ad/ad_manager.dart';
 import 'src/analytics/analytics_manager.dart';
+import 'src/config/app_config.dart';
 import 'src/services/storage_service.dart';
 import 'src/services/tts_service.dart';
-import 'src/providers/mood_provider.dart';
 import 'src/providers/theme_provider.dart';
 import 'src/screens/main_navigation_screen.dart';
 import 'src/theme/aura_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // 日本語ロケール（日付表示用）の初期化
-  await initializeDateFormatting('ja_JP', null);
 
   // ローカルデータベース（Hive）の初期化
   final storageService = StorageService();
@@ -28,26 +25,26 @@ void main() async {
   await ttsService.init();
 
   // アプリ内課金 (RevenueCat) の初期化
-  // ※ 後日、本番用のAPIキーをここに設定します。
+  // APIキーは --dart-define=RC_API_KEY_ANDROID=... / RC_API_KEY_IOS=... で注入します。
   try {
     final isTest = Platform.environment.containsKey('FLUTTER_TEST');
     if (!isTest && (Platform.isAndroid || Platform.isIOS)) {
-      if (kDebugMode) {
-        await Purchases.setLogLevel(LogLevel.debug);
-      }
-      PurchasesConfiguration configuration;
-      if (Platform.isAndroid) {
-        const apiKey = String.fromEnvironment('RC_API_KEY_ANDROID', defaultValue: 'goog_dummy_key_for_play_store');
-        configuration = PurchasesConfiguration(apiKey);
-      } else {
-        const apiKey = String.fromEnvironment('RC_API_KEY_IOS', defaultValue: 'appl_dummy_key_for_app_store');
-        configuration = PurchasesConfiguration(apiKey);
-      }
-      await Purchases.configure(configuration);
-      debugPrint('RevenueCat SDK configured.');
+      final apiKey = Platform.isAndroid
+          ? AppConfig.revenueCatAndroidKey
+          : AppConfig.revenueCatIosKey;
 
-      // 最新の購読状態を取得してローカルDBを更新
-      await storageService.updatePremiumStatusFromNetwork();
+      if (apiKey.isEmpty) {
+        debugPrint('RevenueCat APIキーが未設定のため、課金機能を無効化して起動します。');
+      } else {
+        if (kDebugMode) {
+          await Purchases.setLogLevel(LogLevel.debug);
+        }
+        await Purchases.configure(PurchasesConfiguration(apiKey));
+        debugPrint('RevenueCat SDK configured.');
+
+        // 最新の購読状態を取得してローカルDBを更新
+        await storageService.updatePremiumStatusFromNetwork();
+      }
     }
   } catch (e) {
     debugPrint('RevenueCat initialization skipped or failed: $e');
@@ -72,9 +69,6 @@ void main() async {
         Provider<StorageService>.value(value: storageService),
         Provider<TtsService>.value(value: ttsService),
         ChangeNotifierProvider(
-          create: (_) => MoodProvider(storageService)..loadEntries(),
-        ),
-        ChangeNotifierProvider(
           create: (_) => ThemeProvider(storageService),
         ),
       ],
@@ -93,6 +87,14 @@ class MyApp extends StatelessWidget {
         return MaterialApp(
           title: 'こころトーク',
           debugShowCheckedModeBanner: false,
+          // 日本語向けアプリのため、標準UI（日付ピッカーやコンテキストメニュー等）も日本語で固定します。
+          locale: const Locale('ja'),
+          supportedLocales: const [Locale('ja'), Locale('en')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           theme: AuraTheme.getPastelTheme(context, themeColorName: themeProvider.themeColorName),
           home: const MainNavigationScreen(),
         );

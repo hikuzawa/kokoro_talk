@@ -3,6 +3,18 @@
 
 default_platform(:android)
 
+# 本番用のキー・広告IDはソースに含めず、環境変数から --dart-define で注入します。
+def dart_defines
+  {
+    "RC_API_KEY_ANDROID"      => ENV["RC_API_KEY_ANDROID"],
+    "ADMOB_BANNER_ANDROID"    => ENV["ADMOB_BANNER_ANDROID"],
+    "ADMOB_INTERSTITIAL_ANDROID" => ENV["ADMOB_INTERSTITIAL_ANDROID"],
+    "PRIVACY_POLICY_URL"      => ENV["PRIVACY_POLICY_URL"],
+  }.reject { |_, v| v.nil? || v.empty? }
+   .map { |k, v| "--dart-define=#{k}=#{v}" }
+   .join(" ")
+end
+
 platform :android do
   desc "静的解析とユニットテストを実行します"
   lane :test do
@@ -19,15 +31,18 @@ platform :android do
 
     # 2. FlutterでAndroid用App Bundle（AAB）をビルド
     Dir.chdir("../..") do
-      sh("flutter build appbundle --release")
+      sh("flutter build appbundle --release #{dart_defines}")
     end
 
     # 3. Google Play Consoleにアップロード
     upload_to_play_store(
       track: 'internal',
       aab: '../build/app/outputs/bundle/release/app-release.aab',
-      skip_upload_metadata: false, # メタデータ（説明文等）も同時にアップロード
-      skip_upload_images: false    # スクリーンショット画像も同時にアップロード
+      # ストア掲載情報（説明文・スクリーンショット）は Play Console 側で管理する。
+      # fastlane/metadata ディレクトリで管理する運用に切り替える場合のみ false にすること。
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
     )
   end
 

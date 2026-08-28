@@ -1,16 +1,20 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import '../config/app_config.dart';
 import '../services/storage_service.dart';
 import '../services/tts_service.dart';
 import '../providers/theme_provider.dart';
+import '../theme/aura_theme.dart';
 import '../ad/ad_manager.dart';
 import 'card_edit_screen.dart';
 import 'custom_cards_screen.dart';
 import 'card_visibility_screen.dart';
 import 'insights_screen.dart';
+import 'legal_screen.dart';
 
 /// 設定・管理画面。
 /// リストUI形式で、プランのご案内（月額300円）、カード管理、分析レポート、詳細な動作設定を提供します。
@@ -74,6 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     _bannerAd = AdManager().createBannerAd(
       onAdLoaded: (ad) {
+        if (!mounted) return;
         setState(() {
           _isBannerAdLoaded = true;
         });
@@ -111,7 +116,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('月額 300円 で以下のすべてのプレミアム機能が解放されます。', style: TextStyle(fontSize: 14)),
+                    const Text(
+                      '${AppConfig.premiumPriceLabel}（税込）で以下のすべてのプレミアム機能が解放されます。',
+                      style: TextStyle(fontSize: 14),
+                    ),
                     const SizedBox(height: 16),
                     _buildFeatureComparisonRow('カスタムカード作成', '5枚まで', '無制限'),
                     _buildFeatureComparisonRow('こころ分析レポート', '利用不可', 'よく使う言葉や傾向の可視化'),
@@ -128,6 +136,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
+
+                    // ストア審査で必須となるサブスクリプションの明示（期間・自動更新・解約方法・規約）
+                    const SizedBox(height: 20),
+                    const Divider(height: 1),
+                    const SizedBox(height: 12),
+                    const Text(
+                      '・プラン名: ${AppConfig.premiumProductName}\n'
+                      '・料金: ${AppConfig.premiumPriceLabel}（税込）\n'
+                      '・期間: ${AppConfig.premiumPeriodLabel}\n'
+                      '・期間終了の24時間以上前に自動更新をオフにしない限り、同額で自動更新されます。\n'
+                      '・解約は端末の「サブスクリプション」設定からいつでも行えます。',
+                      style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.6),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 4,
+                      children: [
+                        TextButton(
+                          style: _compactLinkStyle,
+                          onPressed: () => LegalScreen.open(context, LegalDocument.subscriptionTerms),
+                          child: const Text('サブスクの詳細', style: TextStyle(fontSize: 11)),
+                        ),
+                        TextButton(
+                          style: _compactLinkStyle,
+                          onPressed: () => LegalScreen.open(context, LegalDocument.termsOfUse),
+                          child: const Text('利用規約', style: TextStyle(fontSize: 11)),
+                        ),
+                        TextButton(
+                          style: _compactLinkStyle,
+                          onPressed: () => LegalScreen.open(context, LegalDocument.privacyPolicy),
+                          child: const Text('プライバシーポリシー', style: TextStyle(fontSize: 11)),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -138,7 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onPressed: () async {
                     try {
                       final purchaserInfo = await Purchases.restorePurchases();
-                      final isEntitled = purchaserInfo.entitlements.all['premium_entitlement']?.isActive ?? false;
+                      final isEntitled = purchaserInfo.entitlements.all[AppConfig.premiumEntitlementId]?.isActive ?? false;
                       await _storageService.savePremium(isEntitled);
                       
                       if (!context.mounted) return;
@@ -173,7 +215,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             if (offerings.current != null && offerings.current!.availablePackages.isNotEmpty) {
                               final package = offerings.current!.availablePackages.first;
                               final purchaseResult = await Purchases.purchasePackage(package);
-                              final isEntitled = purchaseResult.customerInfo.entitlements.all['premium_entitlement']?.isActive ?? false;
+                              final isEntitled = purchaseResult.customerInfo.entitlements.all[AppConfig.premiumEntitlementId]?.isActive ?? false;
                               await _storageService.savePremium(isEntitled);
                               
                               if (!context.mounted) return;
@@ -201,7 +243,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           foregroundColor: Colors.black87,
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
-                        child: const Text('購入する (300円)', style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: const Text('購入する (${AppConfig.premiumPriceLabel})', style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                       const SizedBox(width: 8),
                     ],
@@ -425,10 +467,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildColorOptionTile(context, themeProvider, 'pastel', '標準パステル (紫)', const Color(0xFF8A88FF)),
-              _buildColorOptionTile(context, themeProvider, 'pastel_pink', 'パステルピンク', const Color(0xFFFFB5B5)),
-              _buildColorOptionTile(context, themeProvider, 'pastel_blue', 'パステルブルー', const Color(0xFF9AD0F5)),
-              _buildColorOptionTile(context, themeProvider, 'pastel_green', 'パステルグリーン', const Color(0xFF98E298)),
+              _buildColorOptionTile(context, themeProvider, 'pastel', '標準パステル (紫)', AuraTheme.themeColors['pastel']!),
+              _buildColorOptionTile(context, themeProvider, 'pastel_pink', 'パステルピンク', AuraTheme.themeColors['pastel_pink']!),
+              _buildColorOptionTile(context, themeProvider, 'pastel_blue', 'パステルブルー', AuraTheme.themeColors['pastel_blue']!),
+              _buildColorOptionTile(context, themeProvider, 'pastel_green', 'パステルグリーン', AuraTheme.themeColors['pastel_green']!),
             ],
           ),
           actions: [
@@ -489,7 +531,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               itemBuilder: (context, index) {
                 final card = presets[index];
                 return ListTile(
-                  leading: Icon(_getCategoryIcon(card.category), color: Colors.grey),
+                  leading: Text(
+                    card.imagePath.startsWith('emoji:') ? card.imagePath.substring(6) : '🔤',
+                    style: const TextStyle(fontSize: 26),
+                  ),
                   title: Text(card.name, style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Text('カテゴリ: ${card.category}'),
                   trailing: const Icon(Icons.lock_outline, color: Colors.grey, size: 20),
@@ -508,20 +553,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  IconData _getCategoryIcon(String category) {
-    switch (category) {
-      case 'きもち':
-        return Icons.emoji_emotions_outlined;
-      case 'たべもの':
-        return Icons.restaurant;
-      case 'あくしょん':
-        return Icons.directions_run;
-      case 'ばしょ':
-        return Icons.place_outlined;
-      default:
-        return Icons.image;
-    }
+  /// お問い合わせ先メールアドレスをクリップボードへコピーします。
+  Future<void> _copySupportEmail() async {
+    await Clipboard.setData(const ClipboardData(text: AppConfig.supportEmail));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('メールアドレスをコピーしました。')),
+    );
   }
+
+  static final ButtonStyle _compactLinkStyle = TextButton.styleFrom(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+    minimumSize: Size.zero,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -668,6 +713,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         subtitle: 'アプリのメインカラーを変更します',
                         onTap: _showThemeColorDialog,
                       ),
+
+                      const SizedBox(height: 16),
+
+                      // 5. このアプリについて
+                      _buildSectionHeader('このアプリについて'),
+                      _buildSettingTile(
+                        icon: Icons.privacy_tip_outlined,
+                        title: 'プライバシーポリシー',
+                        subtitle: '取得する情報と、その取り扱いについて',
+                        onTap: () => LegalScreen.open(context, LegalDocument.privacyPolicy),
+                      ),
+                      _buildSettingTile(
+                        icon: Icons.description_outlined,
+                        title: '利用規約',
+                        subtitle: '本アプリのご利用にあたっての条件',
+                        onTap: () => LegalScreen.open(context, LegalDocument.termsOfUse),
+                      ),
+                      _buildSettingTile(
+                        icon: Icons.autorenew,
+                        title: 'サブスクリプションについて',
+                        subtitle: '料金・自動更新・解約方法のご案内',
+                        onTap: () => LegalScreen.open(context, LegalDocument.subscriptionTerms),
+                      ),
+                      _buildSettingTile(
+                        icon: Icons.mail_outline,
+                        title: 'お問い合わせ',
+                        subtitle: AppConfig.supportEmail,
+                        trailing: const Icon(Icons.copy_outlined),
+                        onTap: _copySupportEmail,
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Text(
+                          '${AppConfig.appName}  バージョン ${AppConfig.appVersion}',
+                          style: const TextStyle(fontSize: 12, color: Colors.black38),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                     ],
                   ),
                 ),
