@@ -1,0 +1,38 @@
+name: Setup App Store Metadata (ストア掲載情報の登録)
+
+# App Store Connect のストア掲載情報（説明文・キーワード・URL・スクリーンショット）を登録します。
+# 何度実行しても同じ結果になります。
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '確認のみ（登録せず、現在の状態だけ表示）'
+        type: boolean
+        default: true
+
+jobs:
+  setup_metadata:
+    name: Register store listing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install pyjwt cryptography requests
+
+      - name: Register store metadata
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER }}
+          APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python tool/setup_app_metadata.py --dry-run
+          else
+            python tool/setup_app_metadata.py
+          fi
