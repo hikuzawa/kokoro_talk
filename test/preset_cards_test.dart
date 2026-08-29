@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'test_support.dart';
 import 'package:hive/hive.dart';
 import 'package:kokoro_talk/src/models/card_model.dart';
 import 'package:kokoro_talk/src/services/storage_service.dart';
@@ -18,9 +20,7 @@ void main() {
 
   tearDown(() async {
     await Hive.close();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    await removeTempDir(tempDir);
   });
 
   group('プリセットカードの定義', () {
@@ -73,6 +73,53 @@ void main() {
       for (final required in ['はい', 'いや', 'たすけて', 'もっと', 'おわり']) {
         expect(names.contains(required), true, reason: '「$required」がありません');
       }
+    });
+  });
+
+  group('カードの表示順', () {
+    test('プリセットが定義順に並ぶこと（Hiveの登録順に依存しないこと）', () {
+      final expected = StorageService.presetCardDefinitions
+          .map((d) => d['id']!)
+          .toList();
+      final actual = storageService
+          .getAllCards()
+          .where((c) => c.isPreset)
+          .map((c) => c.id)
+          .toList();
+
+      expect(actual, expected);
+    });
+
+    test('「きほん」の先頭が「はい」であること', () {
+      final basics = storageService.getCardsByCategory('きほん');
+      expect(basics.first.name, 'はい');
+    });
+
+    test('カスタムカードはプリセットの後ろに作成順で並ぶこと', () async {
+      await storageService.saveCard(CardModel(
+        id: 'custom_card_200',
+        name: 'あとの',
+        imagePath: 'emoji:🅱️',
+        category: 'きほん',
+        isPreset: false,
+      ));
+      await storageService.saveCard(CardModel(
+        id: 'custom_card_100',
+        name: 'さきの',
+        imagePath: 'emoji:🅰️',
+        category: 'きほん',
+        isPreset: false,
+      ));
+
+      final basics = storageService.getCardsByCategory('きほん');
+      final presetCount = StorageService.presetCardDefinitions
+          .where((d) => d['category'] == 'きほん')
+          .length;
+
+      expect(basics.length, presetCount + 2);
+      expect(basics[presetCount].id, 'custom_card_100');
+      expect(basics[presetCount + 1].id, 'custom_card_200');
+      expect(basics.take(presetCount).every((c) => c.isPreset), true);
     });
   });
 

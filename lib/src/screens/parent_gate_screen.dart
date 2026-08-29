@@ -206,7 +206,7 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
                   return _buildKey(
                     keyId: 'back',
                     child: const Icon(Icons.backspace_outlined, size: 24),
-                    onPressed: _onBackspace,
+                    onPressed: _input.isEmpty ? null : _onBackspace,
                     color: const Color(0xFFFFEAA7),
                     semanticsLabel: '1文字消す',
                   );

@@ -88,6 +88,7 @@ flutter build appbundle --release
 | スクリプト | 用途 |
 |---|---|
 | [tool/create_iap.py](tool/create_iap.py) | App Store Connect に買い切り商品を作成（GitHub Actions の `Create In-App Purchase` からも実行可） |
+| [store_assets/build_screenshots.py](store_assets/build_screenshots.py) | 撮影したスクリーンショットをストア提出サイズへ変換 |
 
 ## ドキュメント
 

@@ -85,25 +85,18 @@ class StorageService {
 
   /// カスタムカードに紐づく画像ファイルを削除します（存在しない場合は何もしません）。
   ///
-  /// 直前まで表示に使われていた画像はOS側が一時的にロックしていることがあるため、
-  /// 短い間隔で数回だけ再試行します。
-  /// 最終的に失敗しても孤立ファイルが残るだけで、アプリの動作には影響しません。
+  /// 削除に失敗しても孤立ファイルが残るだけなので、例外は握り潰します。
   Future<void> _deleteCardImage(String storedPath) async {
     if (!storedPath.startsWith('local:')) return;
-
-    final resolved = resolveImagePath(storedPath);
-    if (resolved == null) return;
-    final file = File(resolved);
-
-    for (var attempt = 0; attempt < 3; attempt++) {
-      try {
-        if (!await file.exists()) return;
+    try {
+      final resolved = resolveImagePath(storedPath);
+      if (resolved == null) return;
+      final file = File(resolved);
+      if (await file.exists()) {
         await file.delete();
-        return;
-      } catch (e) {
-        debugPrint('Failed to delete card image (attempt ${attempt + 1}): $e');
-        await Future<void>.delayed(const Duration(milliseconds: 50));
       }
+    } catch (e) {
+      debugPrint('Failed to delete card image: $e');
     }
   }
 
@@ -203,17 +196,39 @@ class StorageService {
   }
 
   // --- 絵カード (CardModel) 関連の操作 ---
-  
-  /// すべての絵カードを取得します。
-  List<CardModel> getAllCards() {
-    final box = Hive.box<CardModel>(_cardBoxName);
-    return box.values.toList();
+
+  /// プリセットカードの表示順（[presetCardDefinitions] の並び）。
+  static final Map<String, int> _presetOrder = {
+    for (var i = 0; i < presetCardDefinitions.length; i++)
+      presetCardDefinitions[i]['id']!: i,
+  };
+
+  /// カードの表示順を決めます。
+  ///
+  /// Hiveの `box.values` は登録順を保証しないため、明示的に並べ替えます。
+  /// 絵カードは位置が変わると子どもが混乱するため、順序の安定は重要です。
+  /// プリセットを定義順に並べ、そのあとにカスタムカードをID順（＝作成順）で並べます。
+  int _compareCards(CardModel a, CardModel b) {
+    final orderA = _presetOrder[a.id];
+    final orderB = _presetOrder[b.id];
+
+    if (orderA != null && orderB != null) return orderA.compareTo(orderB);
+    if (orderA != null) return -1; // プリセットが先
+    if (orderB != null) return 1;
+    return a.id.compareTo(b.id); // カスタム同士は作成順（IDに作成時刻を含む）
   }
 
-  /// カテゴリ別の絵カードを取得します。
+  /// すべての絵カードを表示順で取得します。
+  List<CardModel> getAllCards() {
+    final box = Hive.box<CardModel>(_cardBoxName);
+    return box.values.toList()..sort(_compareCards);
+  }
+
+  /// カテゴリ別の絵カードを表示順で取得します。
   List<CardModel> getCardsByCategory(String category) {
     final box = Hive.box<CardModel>(_cardBoxName);
-    return box.values.where((card) => card.category == category).toList();
+    return box.values.where((card) => card.category == category).toList()
+      ..sort(_compareCards);
   }
 
   /// 絵カードを保存（追加または更新）します。

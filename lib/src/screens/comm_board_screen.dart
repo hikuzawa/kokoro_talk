@@ -21,6 +21,9 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
   final List<CardModel> _sentenceCards = [];
   final List<String> _categories = ['きほん', 'きもち', 'たべもの', 'あくしょん', 'ばしょ'];
 
+  /// センテンスバーを常に最新のカードまでスクロールさせるためのコントローラー
+  final ScrollController _sentenceScrollController = ScrollController();
+
   late StorageService _storageService;
   late TtsService _ttsService;
   List<CardModel> _allCards = [];
@@ -40,8 +43,22 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
 
   @override
   void dispose() {
+    _sentenceScrollController.dispose();
     _tabController.dispose();
     super.dispose();
+  }
+
+  /// センテンスバーの右端（最後に追加したカード）まで自動スクロールします。
+  /// 追加したカードが画面外に隠れると、何を並べたのか分からなくなるためです。
+  void _scrollSentenceToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_sentenceScrollController.hasClients) return;
+      _sentenceScrollController.animateTo(
+        _sentenceScrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   void _loadData() {
@@ -66,6 +83,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
     setState(() {
       _sentenceCards.add(card);
     });
+    _scrollSentenceToEnd();
 
     // タップ統計数の記録
     await _storageService.incrementCardTapCount(card.id);
@@ -105,6 +123,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
       setState(() {
         _sentenceCards.removeLast();
       });
+      _scrollSentenceToEnd();
     }
   }
 
@@ -169,7 +188,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
         border: Border.all(color: Colors.grey.shade300, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 4),
           )
@@ -189,21 +208,22 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
                       ),
                     )
                   : ListView.builder(
+                      controller: _sentenceScrollController,
                       scrollDirection: Axis.horizontal,
                       itemCount: _sentenceCards.length,
                       itemBuilder: (context, index) {
                         final card = _sentenceCards[index];
                         final catColor = AuraTheme.categoryColor(card.category);
                         return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: catColor, width: 2),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.03),
+                                color: Colors.black.withValues(alpha: 0.03),
                                 blurRadius: 4,
                                 offset: const Offset(0, 2),
                               )
@@ -212,11 +232,11 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _buildCardImage(card, size: 40),
-                              const SizedBox(width: 8),
+                              _buildCardImage(card, size: 34),
+                              const SizedBox(width: 6),
                               Text(
                                 card.name,
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AuraTheme.pastelTextPrimary),
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AuraTheme.pastelTextPrimary),
                               ),
                             ],
                           ),
@@ -228,10 +248,10 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
           
           // 操作ボタンエリア（縦線で区切る）
           Container(
-            height: 50,
+            height: 46,
             width: 1.5,
             color: Colors.grey.shade300,
-            margin: const EdgeInsets.symmetric(horizontal: 12),
+            margin: const EdgeInsets.symmetric(horizontal: 8),
           ),
 
           // 再生ボタン
@@ -239,7 +259,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
             icon: Icons.volume_up,
             baseColor: const Color(0xFFD2F1D2),
             shadowColor: const Color(0xFF81C784),
-            size: 52,
+            size: 46,
             tooltip: 'おしゃべりする',
             onPressed: _sentenceCards.isEmpty ? null : _speakSentence,
           ),
@@ -250,18 +270,18 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
             icon: Icons.backspace,
             baseColor: const Color(0xFFFFEAA7),
             shadowColor: const Color(0xFFFBC02D),
-            size: 52,
+            size: 46,
             tooltip: '1つもどす',
             onPressed: _sentenceCards.isEmpty ? null : _removeLastCard,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
 
           // クリアボタン
           _Toy3dButton(
             icon: Icons.delete_forever,
             baseColor: const Color(0xFFFFD1D1),
             shadowColor: const Color(0xFFE57373),
-            size: 52,
+            size: 46,
             tooltip: 'ぜんぶけす',
             onPressed: _sentenceCards.isEmpty ? null : _clearSentence,
           ),
@@ -294,7 +314,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), // パディングを小さくする
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isSelected ? color.withOpacity(0.3) : Colors.white.withOpacity(0.5),
+                color: isSelected ? color.withValues(alpha: 0.3) : Colors.white.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(30), // カプセル型
                 border: Border.all(
                   color: isSelected ? color : Colors.grey.shade300,

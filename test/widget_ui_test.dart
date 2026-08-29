@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'test_support.dart';
 import 'package:hive/hive.dart';
 import 'package:provider/provider.dart';
 import 'package:kokoro_talk/src/screens/settings_screen.dart';
@@ -36,9 +38,7 @@ void main() {
 
   tearDown(() async {
     await Hive.close();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    await removeTempDir(tempDir);
     // モックのクリア
     const MethodChannel('flutter_tts').setMockMethodCallHandler(null);
   });

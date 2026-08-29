@@ -102,8 +102,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     if (premium.errorMessage != null && !isPrem) ...[
                       const SizedBox(height: 12),
                       Text(
-                        premium.errorMessage!,
-                        style: const TextStyle(fontSize: 12, color: Colors.redAccent),
+                        '${premium.errorMessage!}\n通信状況をご確認のうえ、もう一度お試しください。',
+                        style: const TextStyle(fontSize: 12, color: Colors.redAccent, height: 1.5),
+                      ),
+                      const SizedBox(height: 4),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          style: _compactLinkStyle,
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('もういちど読み込む', style: TextStyle(fontSize: 12)),
+                          onPressed: premium.isBusy ? null : () => premium.loadProduct(),
+                        ),
                       ),
                     ],
                     if (!isPrem) ...[

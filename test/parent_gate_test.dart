@@ -93,6 +93,23 @@ void main() {
     expect(find.text('99'), findsNothing);
   });
 
+  testWidgets('未入力では1文字消すボタンも押せないこと', (tester) async {
+    await pumpAtPhoneSize(tester, const ParentGateScreen());
+
+    final backButton = tester.widget<InkWell>(
+      find.descendant(of: _key('back'), matching: find.byType(InkWell)),
+    );
+    expect(backButton.onTap, isNull);
+
+    await tester.tap(_key('5'));
+    await tester.pump();
+
+    final enabled = tester.widget<InkWell>(
+      find.descendant(of: _key('back'), matching: find.byType(InkWell)),
+    );
+    expect(enabled.onTap, isNotNull);
+  });
+
   testWidgets('未入力では決定ボタンが押せないこと', (tester) async {
     await pumpAtPhoneSize(tester, const ParentGateScreen());
 
