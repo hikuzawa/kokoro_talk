@@ -20,18 +20,20 @@
     python tool/create_iap.py --dry-run    # 変更せず、現状の確認だけ
     python tool/create_iap.py              # 実際に作成する
 
-注意:
-    審査に出すには、App Store Connect 上で「審査用スクリーンショット」の
-    アップロードが別途必要です（APIからは任意項目のため本スクリプトでは扱いません）。
+審査用スクリーンショット:
+    `store_assets/iap_review/premium_dialog.png` を自動でアップロードします。
+    既にアップロード済みの場合はスキップします。
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 try:
@@ -66,6 +68,11 @@ REVIEW_NOTE = (
 )
 BASE_TERRITORY = 'JPN'
 PRICE_JPY = '600'
+
+# 審査用スクリーンショット（購入画面のキャプチャ）
+REVIEW_SCREENSHOT = (
+    Path(__file__).resolve().parent.parent / 'store_assets' / 'iap_review' / 'premium_dialog.png'
+)
 
 
 class AscError(RuntimeError):
@@ -268,6 +275,83 @@ def find_price_point(client: AscClient, iap_id: str) -> dict[str, Any]:
     )
 
 
+def has_review_screenshot(client: AscClient, iap_id: str) -> bool:
+    try:
+        payload = client.request('GET', f'/v1/inAppPurchases/{iap_id}/appStoreReviewScreenshot')
+    except AscError:
+        return False
+    data = payload.get('data')
+    if not data:
+        return False
+    # アップロードが途中で終わっているものは未設定として扱う
+    return data.get('attributes', {}).get('assetDeliveryState', {}).get('state') != 'AWAITING_UPLOAD'
+
+
+def upload_review_screenshot(client: AscClient, iap_id: str) -> None:
+    """審査用スクリーンショットを予約・アップロード・確定の3段階で登録します。"""
+    if not REVIEW_SCREENSHOT.is_file():
+        log(f'  審査用スクリーンショットが見つかりません: {REVIEW_SCREENSHOT}')
+        return
+
+    content = REVIEW_SCREENSHOT.read_bytes()
+
+    # 1. アップロード枠を予約する
+    reservation = client.request(
+        'POST',
+        '/v1/inAppPurchaseAppStoreReviewScreenshots',
+        body={
+            'data': {
+                'type': 'inAppPurchaseAppStoreReviewScreenshots',
+                'attributes': {
+                    'fileName': REVIEW_SCREENSHOT.name,
+                    'fileSize': len(content),
+                },
+                'relationships': {
+                    'inAppPurchaseV2': {'data': {'type': 'inAppPurchases', 'id': iap_id}},
+                },
+            }
+        },
+    )['data']
+
+    screenshot_id = reservation['id']
+    operations = reservation.get('attributes', {}).get('uploadOperations') or []
+    if not operations:
+        raise AscError('アップロード先の情報を取得できませんでした。')
+
+    # 2. 指定されたURLへ実データを送る（この通信には認証ヘッダを付けない）
+    for operation in operations:
+        offset = operation.get('offset', 0)
+        length = operation.get('length', len(content))
+        headers = {h['name']: h['value'] for h in operation.get('requestHeaders', [])}
+        response = requests.request(
+            operation.get('method', 'PUT'),
+            operation['url'],
+            headers=headers,
+            data=content[offset:offset + length],
+            timeout=300,
+        )
+        if response.status_code >= 400:
+            raise AscError(
+                f'スクリーンショットのアップロードに失敗しました: {response.status_code}\n{response.text}'
+            )
+
+    # 3. チェックサムを添えて確定する
+    client.request(
+        'PATCH',
+        f'/v1/inAppPurchaseAppStoreReviewScreenshots/{screenshot_id}',
+        body={
+            'data': {
+                'type': 'inAppPurchaseAppStoreReviewScreenshots',
+                'id': screenshot_id,
+                'attributes': {
+                    'uploaded': True,
+                    'sourceFileChecksum': hashlib.md5(content).hexdigest(),
+                },
+            }
+        },
+    )
+
+
 def has_price_schedule(client: AscClient, iap_id: str) -> bool:
     try:
         payload = client.request('GET', f'/v1/inAppPurchases/{iap_id}/iapPriceSchedule')
@@ -365,7 +449,9 @@ def main() -> int:
 
         if args.dry_run:
             priced = has_price_schedule(client, iap_id)
+            shot = has_review_screenshot(client, iap_id)
             log(f'[dry-run] 価格設定: {"あり" if priced else "なし"}')
+            log(f'[dry-run] 審査用スクリーンショット: {"あり" if shot else "なし"}')
             return 0
 
         ensure_localization(client, iap_id)
@@ -377,10 +463,15 @@ def main() -> int:
             create_price_schedule(client, iap_id, point['id'])
             log(f'  価格を {PRICE_JPY}円 に設定しました。')
 
+        if has_review_screenshot(client, iap_id):
+            log('  審査用スクリーンショットは設定済みのため変更しませんでした。')
+        else:
+            upload_review_screenshot(client, iap_id)
+            log(f'  審査用スクリーンショットをアップロードしました（{REVIEW_SCREENSHOT.name}）。')
+
         log('')
-        log('完了しました。App Store Connect で以下を確認・実施してください。')
-        log('  1. 「審査用スクリーンショット」のアップロード（APIでは設定できません）')
-        log('  2. アプリのバージョン提出時に、この商品を一緒に審査へ出す')
+        log('完了しました。あとはアプリのバージョン提出時に、')
+        log('この商品を一緒に審査へ出してください。')
         return 0
 
     except AscError as exc:
