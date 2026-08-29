@@ -45,6 +45,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # 静的解析とテスト（提出前の最低限の品質確認）
+      - name: Analyze and test
+        run: |
+          flutter analyze
+          flutter test
+
       # 5. iOS 証明書 (p12) と プロビジョニングプロファイル (mobileprovision) のセットアップ
       # GitHub Secrets に暗号化した証明書を登録しておくことで、ビルドマシンへインポートします
       - name: Install Apple Certificate and Provisioning Profile
@@ -79,8 +85,20 @@ jobs:
       # 6. リリース用 IPA パッケージのビルド
       # --export-options-plist を指定して証明書を指定します
       - name: Build iOS IPA
+        env:
+          RC_API_KEY_IOS: ${{ secrets.RC_API_KEY_IOS }}
+          ADMOB_BANNER_IOS: ${{ secrets.ADMOB_BANNER_IOS }}
+          ADMOB_INTERSTITIAL_IOS: ${{ secrets.ADMOB_INTERSTITIAL_IOS }}
+          PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
         run: |
-          flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
+          DEFINES=""
+          for KEY in RC_API_KEY_IOS ADMOB_BANNER_IOS ADMOB_INTERSTITIAL_IOS PRIVACY_POLICY_URL; do
+            VALUE="${!KEY}"
+            if [ -n "$VALUE" ]; then
+              DEFINES="$DEFINES --dart-define=$KEY=$VALUE"
+            fi
+          done
+          flutter build ipa --release --export-options-plist=ios/ExportOptions.plist $DEFINES
 
       # 7. App Store Connect (TestFlight) へのアップロード
       # AppleのAPIキー（Secretsから取得）を使って認証し、ipaをアップロードします

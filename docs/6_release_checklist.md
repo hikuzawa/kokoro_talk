@@ -9,7 +9,14 @@ App Store / Google Play への提出手順と、提出前に必ず確認すべ�
 
 ## A. 提出前に必要な作業（開発者アカウント操作が必要）
 
-### A-1. Androidアップロード鍵の作成 ★最重要
+### A-1. Androidアップロード鍵の作成 ★最重要（既存のものがありません）
+
+> 端末内・他プロジェクトを検索しましたが、`*.jks` は `~/.android/debug.keystore`（デバッグ用）
+> しか見つかりませんでした。TimeHack も `key.properties` 方式のコードは入っているものの
+> 実ファイルは存在せず、Codemagic の Androidワークフローも署名設定なしで
+> `flutter build appbundle --release` を実行するだけです。
+> つまり **Androidのストア配信はこれが初回** で、流用できる鍵はありません。
+
 
 Google Play に提出するには、リリース署名鍵が必要です。
 **この鍵とパスワードを紛失すると、以後アプリを更新できなくなります。**
@@ -42,10 +49,13 @@ base64 -w 0 upload-keystore.jks
 
 ### A-2. AdMob の本番IDを取得して設定
 
-現状は Google の **テスト用ID** が既定値になっています。テストIDのまま公開すると
-AdMobのポリシー違反（無効なトラフィック）となり、アカウント停止の対象になります。
+AdMobのパブリッシャーアカウントは既にお持ちです（`pub-2605108020912009`）。
+`hikuzawa.github.io/app-ads.txt` も同じパブリッシャーIDで公開済みのため、**変更不要**です。
 
-AdMob管理画面で「こころトーク」をAndroid/iOSそれぞれ登録し、以下を取得します。
+必要なのは「こころトーク」を**新しいアプリとしてAdMobに登録**することだけです
+（TimeHackの `ca-app-pub-2605108020912009~1245090757` は別アプリのIDなので流用できません）。
+
+AdMob管理画面で Android/iOS それぞれ登録し、以下を取得します。
 
 | 取得するID | 反映先 |
 |---|---|
@@ -67,19 +77,27 @@ AdMob管理画面で「こころトーク」をAndroid/iOSそれぞれ登録し�
 
 > APIキーが未設定の場合、課金SDKは初期化されず、購入ボタンはエラーメッセージを返します（クラッシュはしません）。
 
-### A-4. プライバシーポリシーの公開URLを用意
+### A-4. プライバシーポリシー／サポートページの公開 【ページ作成済み】
 
-アプリ内には全文を同梱済み（設定 →「このアプリについて」）ですが、
-**ストア掲載にはWeb上の公開URLが別途必須**です。
+TimeHack・GarageNote と同じ `hikuzawa/hikuzawa.github.io` の形式に合わせて、
+2ページを作成済みです（`style.css` を共用、Service Provider は Aito Takazawa、
+連絡先は aito.hikuzawa@gmail.com）。
 
-`lib/src/screens/legal_screen.dart` の `_privacyPolicyText` の内容をそのまま
-GitHub Pages / Notion 等に掲載し、そのURLを
+| ファイル | 公開後のURL |
+|---|---|
+| `kokorotalk.html` | `https://hikuzawa.github.io/kokorotalk.html` |
+| `kokorotalk-support.html` | `https://hikuzawa.github.io/kokorotalk-support.html` |
 
-- App Store Connect の「App のプライバシーポリシーURL」
-- Google Play Console の「プライバシーポリシー」
-- Secrets `PRIVACY_POLICY_URL`
+TimeHackの雛形との差分として、サブスクリプション（RevenueCat・決済はApple/Googleが管理）、
+端末内のみのデータ保存、カメラ/写真の用途、保護者確認について追記し、
+日本語版も併記しています。
 
-に登録してください。
+`hikuzawa.github.io` リポジトリへ配置したうえで、以下に登録してください。
+
+- App Store Connect の「App のプライバシーポリシーURL」→ `kokorotalk.html`
+- App Store Connect の「サポートURL」→ `kokorotalk-support.html`
+- Google Play Console の「プライバシーポリシー」→ `kokorotalk.html`
+- GitHub Secrets `PRIVACY_POLICY_URL` → `kokorotalk.html`
 
 ### A-5. Firebase 設定ファイルの配置（任意）
 
@@ -159,18 +177,34 @@ flutter build ipa --release --export-options-plist=ios/ExportOptions.plist --dar
 
 ### C-2. CI経由での配信
 
-GitHub Actions の `Build and Release` ワークフローを**手動実行**します
-（自動pushトリガーは無効化済み）。Android は内部テストトラック、iOS は TestFlight に配信されます。
+ワークフローは2本に整理しました（どちらも手動実行）。
 
-必要な GitHub Secrets:
+| ワークフロー | 対象 | 配信先 |
+|---|---|---|
+| `Build and Release (Android)` | Android | Google Play 内部テスト |
+| `iOS Auto Release to App Store` | iOS | TestFlight |
+
+> **iOSについて**: 以前 `build_and_release.yml` にあった fastlane `match` を使うiOSジョブは削除しました。
+> `hikuzawa/ios-certificates` リポジトリが**空**で、`MATCH_PASSWORD` などのSecretsも
+> 登録されていないため、実行しても必ず失敗する状態だったためです。
+> 実際に登録済みの `IOS_P12_BASE64` / `IOS_PROVISION_BASE64` を使う
+> `release_ios.yml` が正しいiOSリリース経路です。
+
+**登録済みのSecrets**（確認済み）:
+
+```
+APP_STORE_CONNECT_API_KEY_ID   APP_STORE_CONNECT_API_KEY_ISSUER   APP_STORE_CONNECT_API_KEY_CONTENT
+IOS_P12_BASE64   IOS_P12_PASSWORD   IOS_PROVISION_BASE64   IOS_KEYCHAIN_PASSWORD
+PLAY_STORE_JSON_KEY
+```
+
+**未登録で、追加が必要なSecrets**:
 
 ```
 ANDROID_KEYSTORE_BASE64   ANDROID_KEYSTORE_PASSWORD   ANDROID_KEY_ALIAS   ANDROID_KEY_PASSWORD
-PLAY_STORE_JSON_KEY       ADMOB_APP_ID_ANDROID        ADMOB_BANNER_ANDROID
-ADMOB_INTERSTITIAL_ANDROID  RC_API_KEY_ANDROID
-MATCH_GIT_PRIVATE_KEY     MATCH_PASSWORD
-ASC_API_KEY_ID            ASC_API_KEY_ISSUER          ASC_API_KEY_CONTENT
-ADMOB_BANNER_IOS          ADMOB_INTERSTITIAL_IOS      RC_API_KEY_IOS
+ADMOB_APP_ID_ANDROID      ADMOB_BANNER_ANDROID        ADMOB_INTERSTITIAL_ANDROID
+ADMOB_BANNER_IOS          ADMOB_INTERSTITIAL_IOS
+RC_API_KEY_ANDROID        RC_API_KEY_IOS
 PRIVACY_POLICY_URL
 ```
 
