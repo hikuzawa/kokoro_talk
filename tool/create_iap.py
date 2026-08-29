@@ -54,12 +54,11 @@ PRODUCT_ID = 'com.hikuzawa.kokorotalk.premium'
 REFERENCE_NAME = 'Kokoro Premium'
 # ストアでユーザーに表示される名前と説明
 DISPLAY_LOCALE = 'ja'
+# App Store Connect の上限: 表示名30文字 / 説明55文字
+DISPLAY_NAME_MAX = 30
+DISPLAY_DESCRIPTION_MAX = 55
 DISPLAY_NAME = 'ココロプレミアム'
-DISPLAY_DESCRIPTION = (
-    'カードを無制限につくれるようになり、こころ分析レポートと'
-    'カードの表示・非表示の切り替えが使えるようになります。'
-    '買い切りのため、月額料金はかかりません。'
-)
+DISPLAY_DESCRIPTION = 'カードが無制限に。分析レポートと表示切替も使えます。買い切りです。'
 REVIEW_NOTE = (
     'この商品は「設定」タブから購入できます。'
     '設定タブは保護者確認の後ろにあり、画面に漢数字で表示される2つの数の和を'
@@ -77,6 +76,19 @@ REVIEW_SCREENSHOT = (
 
 class AscError(RuntimeError):
     pass
+
+
+def _validate_definitions() -> None:
+    """ストア側の文字数制限を、APIを呼ぶ前に確認します。"""
+    if len(DISPLAY_NAME) > DISPLAY_NAME_MAX:
+        raise AscError(
+            f'表示名が長すぎます（{len(DISPLAY_NAME)}文字 / 上限{DISPLAY_NAME_MAX}文字）: {DISPLAY_NAME}'
+        )
+    if len(DISPLAY_DESCRIPTION) > DISPLAY_DESCRIPTION_MAX:
+        raise AscError(
+            f'説明が長すぎます（{len(DISPLAY_DESCRIPTION)}文字 / '
+            f'上限{DISPLAY_DESCRIPTION_MAX}文字）: {DISPLAY_DESCRIPTION}'
+        )
 
 
 class AscClient:
@@ -427,6 +439,7 @@ def main() -> int:
     client = AscClient(key_id, issuer_id, private_key)
 
     try:
+        _validate_definitions()
         app = find_app(client)
         app_id = app['id']
         log(f"アプリ: {app['attributes'].get('name')} ({BUNDLE_ID}) / id={app_id}")
