@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'test_support.dart';
 import 'package:hive/hive.dart';
 import 'package:kokoro_talk/src/models/card_model.dart';
 import 'package:kokoro_talk/src/services/storage_service.dart';
@@ -22,9 +24,7 @@ void main() {
   tearDown(() async {
     // Hiveのクローズとテスト用ディレクトリの削除
     await Hive.close();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    await removeTempDir(tempDir);
   });
 
   group('StorageServiceのテスト', () {

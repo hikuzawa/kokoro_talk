@@ -1,0 +1,38 @@
+name: Create In-App Purchase (買い切り商品の登録)
+
+# App Store Connect に買い切り（非消費型）の商品を作成します。
+# 何度実行しても同じ結果になります（既に存在する場合はスキップ・更新のみ）。
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '確認のみ（作成せず、現在の登録状況だけ表示）'
+        type: boolean
+        default: true
+
+jobs:
+  create_iap:
+    name: Create non-consumable IAP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install pyjwt cryptography requests
+
+      - name: Create in-app purchase
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER }}
+          APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python tool/create_iap.py --dry-run
+          else
+            python tool/create_iap.py
+          fi

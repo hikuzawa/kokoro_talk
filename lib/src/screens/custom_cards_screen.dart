@@ -147,10 +147,14 @@ class _CustomCardsScreenState extends State<CustomCardsScreen> {
         child: const Icon(Icons.text_fields, color: Colors.grey),
       );
     } else {
+      final resolvedPath = _storageService.resolveImagePath(card.imagePath);
+      if (resolvedPath == null) {
+        return const Icon(Icons.broken_image, color: Colors.grey);
+      }
       return ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: Image.file(
-          File(card.imagePath),
+          File(resolvedPath),
           width: 48,
           height: 48,
           fit: BoxFit.cover,

@@ -2,12 +2,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:vibration/vibration.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../models/card_model.dart';
 import '../services/storage_service.dart';
 import '../services/tts_service.dart';
 import '../theme/aura_theme.dart';
-import '../ad/ad_manager.dart';
 
 /// コミュニケーションボード画面。
 /// 上部にセンテンスバー、中央にカテゴリタブ、下部にタップしやすい大判絵カードグリッドを配置します。
@@ -21,16 +19,15 @@ class CommBoardScreen extends StatefulWidget {
 class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final List<CardModel> _sentenceCards = [];
-  final List<String> _categories = ['きもち', 'たべもの', 'あくしょん', 'ばしょ'];
+  final List<String> _categories = ['きほん', 'きもち', 'たべもの', 'あくしょん', 'ばしょ'];
+
+  /// センテンスバーを常に最新のカードまでスクロールさせるためのコントローラー
+  final ScrollController _sentenceScrollController = ScrollController();
 
   late StorageService _storageService;
   late TtsService _ttsService;
   List<CardModel> _allCards = [];
   bool _isLoading = true;
-
-  // バナー広告用変数
-  BannerAd? _bannerAd;
-  bool _isBannerAdLoaded = false;
 
   @override
   void initState() {
@@ -41,15 +38,27 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
-      _loadAdIfNeeded();
     });
   }
 
   @override
   void dispose() {
-    _bannerAd?.dispose();
+    _sentenceScrollController.dispose();
     _tabController.dispose();
     super.dispose();
+  }
+
+  /// センテンスバーの右端（最後に追加したカード）まで自動スクロールします。
+  /// 追加したカードが画面外に隠れると、何を並べたのか分からなくなるためです。
+  void _scrollSentenceToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_sentenceScrollController.hasClients) return;
+      _sentenceScrollController.animateTo(
+        _sentenceScrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   void _loadData() {
@@ -61,25 +70,6 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
     });
   }
 
-  /// 広告ロード処理 (無料ユーザーかつ実機環境のみ)
-  void _loadAdIfNeeded() {
-    final isPremium = _storageService.isPremium();
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
-    if (isPremium || isTest) return;
-
-    _bannerAd = AdManager().createBannerAd(
-      onAdLoaded: (ad) {
-        setState(() {
-          _isBannerAdLoaded = true;
-        });
-      },
-      onAdFailedToLoad: (ad, error) {
-        debugPrint('BannerAd failed to load: $error');
-      },
-    );
-    _bannerAd?.load();
-  }
-
   /// 画面が再表示（設定変更や新規カード追加後に戻ってきた場合）された際のデータリロード用
   void _reloadData() {
     setState(() {
@@ -87,27 +77,13 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
     });
   }
 
-  /// カテゴリ別のパステル背景色を取得
-  Color _getCategoryColor(String category) {
-    switch (category) {
-      case 'きもち':
-        return AuraTheme.categoryFeelingColor;
-      case 'たべもの':
-        return AuraTheme.categoryFoodColor;
-      case 'あくしょん':
-        return AuraTheme.categoryActionColor;
-      case 'ばしょ':
-        return AuraTheme.categoryPlaceColor;
-      default:
-        return Colors.grey.shade200;
-    }
-  }
 
   /// カード選択時の処理
   void _onCardTap(CardModel card) async {
     setState(() {
       _sentenceCards.add(card);
     });
+    _scrollSentenceToEnd();
 
     // タップ統計数の記録
     await _storageService.incrementCardTapCount(card.id);
@@ -147,6 +123,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
       setState(() {
         _sentenceCards.removeLast();
       });
+      _scrollSentenceToEnd();
     }
   }
 
@@ -195,43 +172,9 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
                     }).toList(),
                   ),
                 ),
-
-                // 4. 最下部：バナー広告
-                _buildAdWidget(),
               ],
             ),
     );
-  }
-
-  /// バナー広告ウィジェットの構築
-  Widget _buildAdWidget() {
-    final isPremium = _storageService.isPremium();
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
-
-    // プレミアムプランは完全非表示
-    if (isPremium) return const SizedBox.shrink();
-
-    // テスト環境の場合はダミーのバナー枠を表示 (クラッシュ回避)
-    if (isTest) {
-      return Container(
-        height: 50,
-        width: double.infinity,
-        color: Colors.amber.shade100,
-        alignment: Alignment.center,
-        child: const Text('広告バナー (プレミアムで非表示化)', style: TextStyle(color: Colors.black54, fontSize: 12, fontWeight: FontWeight.bold)),
-      );
-    }
-
-    if (_isBannerAdLoaded && _bannerAd != null) {
-      return Container(
-        alignment: Alignment.center,
-        width: _bannerAd!.size.width.toDouble(),
-        height: _bannerAd!.size.height.toDouble(),
-        child: AdWidget(ad: _bannerAd!),
-      );
-    }
-
-    return const SizedBox.shrink();
   }
 
   /// センテンスバーの構築
@@ -245,7 +188,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
         border: Border.all(color: Colors.grey.shade300, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 4),
           )
@@ -261,25 +204,26 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
                   ? Center(
                       child: Text(
                         'カードをタップしてね',
-                        style: TextStyle(color: Colors.grey.shade400, fontSize: 16, fontFamily: 'Quicksand', fontWeight: FontWeight.bold),
+                        style: TextStyle(color: Colors.grey.shade400, fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                     )
                   : ListView.builder(
+                      controller: _sentenceScrollController,
                       scrollDirection: Axis.horizontal,
                       itemCount: _sentenceCards.length,
                       itemBuilder: (context, index) {
                         final card = _sentenceCards[index];
-                        final catColor = _getCategoryColor(card.category);
+                        final catColor = AuraTheme.categoryColor(card.category);
                         return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(color: catColor, width: 2),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.03),
+                                color: Colors.black.withValues(alpha: 0.03),
                                 blurRadius: 4,
                                 offset: const Offset(0, 2),
                               )
@@ -288,11 +232,11 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _buildCardImage(card, size: 40),
-                              const SizedBox(width: 8),
+                              _buildCardImage(card, size: 34),
+                              const SizedBox(width: 6),
                               Text(
                                 card.name,
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AuraTheme.pastelTextPrimary),
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AuraTheme.pastelTextPrimary),
                               ),
                             ],
                           ),
@@ -304,10 +248,10 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
           
           // 操作ボタンエリア（縦線で区切る）
           Container(
-            height: 50,
+            height: 46,
             width: 1.5,
             color: Colors.grey.shade300,
-            margin: const EdgeInsets.symmetric(horizontal: 12),
+            margin: const EdgeInsets.symmetric(horizontal: 8),
           ),
 
           // 再生ボタン
@@ -315,7 +259,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
             icon: Icons.volume_up,
             baseColor: const Color(0xFFD2F1D2),
             shadowColor: const Color(0xFF81C784),
-            size: 52,
+            size: 46,
             tooltip: 'おしゃべりする',
             onPressed: _sentenceCards.isEmpty ? null : _speakSentence,
           ),
@@ -326,18 +270,18 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
             icon: Icons.backspace,
             baseColor: const Color(0xFFFFEAA7),
             shadowColor: const Color(0xFFFBC02D),
-            size: 52,
+            size: 46,
             tooltip: '1つもどす',
             onPressed: _sentenceCards.isEmpty ? null : _removeLastCard,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
 
           // クリアボタン
           _Toy3dButton(
             icon: Icons.delete_forever,
             baseColor: const Color(0xFFFFD1D1),
             shadowColor: const Color(0xFFE57373),
-            size: 52,
+            size: 46,
             tooltip: 'ぜんぶけす',
             onPressed: _sentenceCards.isEmpty ? null : _clearSentence,
           ),
@@ -353,28 +297,31 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: TabBar(
         controller: _tabController,
-        isScrollable: false,
+        // カテゴリが増えても各ラベルが潰れないよう横スクロールにする
+        isScrollable: true,
+        tabAlignment: TabAlignment.center,
+        indicatorColor: Colors.transparent, // タブ下の不要な線を消す
         dividerColor: Colors.transparent,
         labelColor: Colors.black87,
         unselectedLabelColor: Colors.grey,
-        labelPadding: const EdgeInsets.symmetric(horizontal: 2), // パディングを削減して横幅に収まりやすくする
-        labelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, fontFamily: 'Quicksand'),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        labelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         tabs: _categories.map((category) {
-          final color = _getCategoryColor(category);
+          final color = AuraTheme.categoryColor(category);
           final isSelected = _tabController.index == _categories.indexOf(category);
           return Tab(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), // パディングを小さくする
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isSelected ? color.withOpacity(0.3) : Colors.white.withOpacity(0.5),
+                color: isSelected ? color.withValues(alpha: 0.3) : Colors.white.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(30), // カプセル型
                 border: Border.all(
                   color: isSelected ? color : Colors.grey.shade300,
                   width: 2,
                 ),
               ),
-              child: Text(category, maxLines: 1, overflow: TextOverflow.ellipsis), // はみ出しを防止
+              child: Text(category, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           );
         }).toList(),
@@ -392,11 +339,11 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
 
     if (cards.isEmpty) {
       return const Center(
-        child: Text('表示できるカードがありません。', style: TextStyle(fontFamily: 'Quicksand')),
+        child: Text('表示できるカードがありません。'),
       );
     }
 
-    final catColor = _getCategoryColor(category);
+    final catColor = AuraTheme.categoryColor(category);
 
     return GridView.builder(
       padding: const EdgeInsets.all(16),
@@ -438,8 +385,7 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
           child: Text(
             card.name,
             style: TextStyle(
-              fontFamily: 'Quicksand',
-              fontSize: size * 0.35,
+                            fontSize: size * 0.35,
               fontWeight: FontWeight.bold,
               color: AuraTheme.pastelTextPrimary,
             ),
@@ -447,40 +393,24 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
           ),
         ),
       );
-    } else if (card.imagePath.startsWith('assets/')) {
-      IconData categoryIcon = Icons.image;
-      switch (card.category) {
-        case 'きもち':
-          categoryIcon = Icons.emoji_emotions_outlined;
-          break;
-        case 'たべもの':
-          categoryIcon = Icons.restaurant;
-          break;
-        case 'あくしょん':
-          categoryIcon = Icons.directions_run;
-          break;
-        case 'ばしょ':
-          categoryIcon = Icons.place_outlined;
-          break;
-      }
-      return Icon(categoryIcon, size: size * 0.7, color: _getCategoryColor(card.category));
     } else {
-      try {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Image.file(
-            File(card.imagePath),
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return Icon(Icons.broken_image, size: size * 0.6, color: Colors.red.shade300);
-            },
-          ),
-        );
-      } catch (e) {
-        return Icon(Icons.broken_image, size: size * 0.6, color: Colors.red.shade300);
+      // 写真から作成したカード。保存時の `local:ファイル名` を実体パスへ復元します。
+      final resolvedPath = _storageService.resolveImagePath(card.imagePath);
+      if (resolvedPath == null) {
+        return Icon(Icons.broken_image, size: size * 0.6, color: Colors.grey.shade400);
       }
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Image.file(
+          File(resolvedPath),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return Icon(Icons.broken_image, size: size * 0.6, color: Colors.grey.shade400);
+          },
+        ),
+      );
     }
   }
 }
@@ -596,8 +526,7 @@ class _TactileCardState extends State<_TactileCard> {
               Text(
                 widget.card.name,
                 style: const TextStyle(
-                  fontFamily: 'Quicksand',
-                  fontSize: 18, 
+                                    fontSize: 18, 
                   fontWeight: FontWeight.bold, 
                   color: AuraTheme.pastelTextPrimary,
                 ),

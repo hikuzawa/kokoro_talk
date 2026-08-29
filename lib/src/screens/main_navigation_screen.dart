@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'comm_board_screen.dart';
+import 'parent_gate_screen.dart';
 import 'settings_screen.dart';
 
 /// メインナビゲーション画面。
 /// 下部にボトムナビゲーションバーを持ち、こころトークと設定の画面を切り替えます。
+/// 設定タブは保護者確認（ペアレンタルゲート）を通過した場合のみ開きます。
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
 
@@ -12,14 +14,26 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _selectedIndex = 0;
+  static const int _boardIndex = 0;
+  static const int _settingsIndex = 1;
 
-  final List<Widget> _screens = [
-    const CommBoardScreen(),
-    const SettingsScreen(),
+  int _selectedIndex = _boardIndex;
+
+  /// 一度ゲートを通過したら、アプリを閉じるまでは再入力を求めません。
+  bool _isParentVerified = false;
+
+  final List<Widget> _screens = const [
+    CommBoardScreen(),
+    SettingsScreen(),
   ];
 
-  void _onItemTapped(int index) {
+  Future<void> _onItemTapped(int index) async {
+    if (index == _settingsIndex && !_isParentVerified) {
+      final passed = await ParentGateScreen.show(context);
+      if (!passed) return;
+      _isParentVerified = true;
+    }
+
     setState(() {
       _selectedIndex = index;
     });
@@ -40,7 +54,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             label: 'こころトーク',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.settings_outlined),
+            icon: Icon(Icons.lock_outline),
             activeIcon: Icon(Icons.settings),
             label: 'せってい',
           ),

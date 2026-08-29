@@ -1,95 +1,247 @@
-# 開発完了報告（ウォークスルー） - こころトーク (Kokoro Talk)
+# リリース準備 作業報告 — こころトーク v1.0.0
 
-自閉症スペクトラム障害 (ASD) や発達障害、言語遅滞などの理由で意思伝達が困難な子どもたちと、その保護者・支援者をサポートするアプリ「こころトーク」の実装およびテストがすべて完了しました。
-
----
-
-## 1. 主な変更点と実装内容
-
-### 1.1. プロジェクト設定と環境構築
-- **[pubspec.yaml](file:///C:/Users/81801/Documents/dev/app/kokoro_talk/pubspec.yaml)**
-  - 音声合成用の `flutter_tts`、画像選択用の `image_picker`、触覚フィードバック用の `vibration` を追加。
-  - コード生成用の `hive_generator` と `build_runner` を追加し、環境構築を完了。
-  - アプリアイコン自動生成用の `flutter_launcher_icons` を追加。
-  - ビルドエラー修正のため、`purchases_flutter` を `^6.20.0` から `^10.3.0` にアップデート。
-
-### 1.2. データモデルの実装 (Hiveモデル)
-Hiveを用いたローカルデータの永続化のため、以下のモデルクラスを定義し、アダプターを自動生成しました。
-- **`CardModel` (`lib/src/models/card_model.dart`)**: 絵カード情報（ID、名前、画像パス、カテゴリ、プリセットフラグ）を保持。
-- **`ScheduleStepModel` (`lib/src/models/schedule_model.dart`)**: 各スケジュール手順（ID、タイトル、完了状態、画像パス）を保持。
-- **`ScheduleListModel` (`lib/src/models/schedule_list_model.dart`)**: スケジュール全体のリストを保持。
-
-### 1.3. サービス層の実装
-- **`TtsService` (`lib/src/services/tts_service.dart`)**:
-  - `flutter_tts` を利用し、日本語によるクリアな音声読み上げを管理。
-  - 設定されている読み上げ速度（スピード）や高さ（ピッチ）を即座に反映します。
-- **`StorageService` (`lib/src/services/storage_service.dart`)**:
-  - 従来の `DatabaseService` を置き換え、日記データとの互換性を保ちながら拡張。
-  - アプリの初回起動時に、プリセット絵カード（きもち、たべもの、あくしょん、ばしょ）を自動でHiveに初期登録。
-  - 設定用ボックスを管理し、音声の速度・ピッチ・ダークモード設定を永続化。
-
-### 1.4. UI画面の実装 (感覚過敏への配慮と誤操作防止)
-- **全体テーマ (`lib/src/theme/aura_theme.dart`)**:
-  - 目に優しく刺激が少ないパステル調・淡いカラーパレット（ペールイエロー、ペールピンク、ミント、パウダーブルー等）を適用。
-  - ボタンやカードのパディングを広めに取り、角に丸み（`BorderRadius.circular(16)`）を持たせることで、誤タップを防ぐプレミアムなデザインに調整。
-- **`CommBoardScreen` (`lib/src/screens/comm_board_screen.dart`)**:
-  - ホーム画面。上部には選択されたカードが並ぶ「センテンスバー」（再生、クリア、1字削除ボタン）。
-  - 中央には「カテゴリタブ」、下部には大きく押しやすい「カードグリッド」を配置。
-  - カードタップ時に音声読み上げと `Vibration` によるバイブレーションを実行。
-- **`ScheduleScreen` (`lib/src/screens/schedule_screen.dart`)**:
-  - 縦並びのステップカード。「てあらい」「あさのじゅんび」などを切り替え可能。
-  - タップで完了チェックが入り、カードがグレーアウト。全て完了すると、お祝いの「星マーク付きダイアログ」が表示される演出を追加。
-- **`ParentGateScreen` (`lib/src/screens/parent_gate_screen.dart`)**:
-  - 子どもが設定に誤って侵入するのを防ぐため、ランダムな1桁〜2桁の足し算問題とテンキー付きの保護者認証画面を実装。
-- **`SettingsScreen` (`lib/src/screens/settings_screen.dart`)**:
-  - スライダーによる音声調整。カスタムカードの管理・削除（プリセットカードは削除ロック）。
-- **`CardEditScreen` (`lib/src/screens/card_edit_screen.dart`)**:
-  - `image_picker` を用いて、カメラで撮った写真やギャラリー画像でオリジナル絵カードを作成・保存する画面。
-- **`MainNavigationScreen` (`lib/src/screens/main_navigation_screen.dart`)**:
-  - ボトムナビゲーションによる「こころトーク」「スケジュール」「設定」の画面切り替え（設定タップ時は保護者ゲートを表示）。
-
-### 1.5. アプリアイコンの追加と適用
-- **元画像の生成と配置**:
-  - アプリのテーマカラーであるラベンダーブルー（#8A88FF）とパステルピンク（#FFB5B5）を基調とし、コミュニケーションを表現する「吹き出しとハート」をシンボルとしたiOSスタイルのモダンなアプリアイコンを生成し、[icon.png](file:///C:/Users/81801/Documents/dev/app/kokoro_talk/assets/icon.png) に配置。
-- **マルチプラットフォームアイコンの自動生成**:
-  - `flutter_launcher_icons` を用いて、Android/iOSネイティブ用に最適な解像度のアプリアイコンを自動生成・適用しました。
-
-### 1.6. purchases_flutter のバージョンアップとビルドエラー修正
-- **発生していた問題**:
-  - Flutter 3.29以降で Android v1 embedding (`PluginRegistry.Registrar`) が削除されたため、古い `purchases_flutter` (`v6.30.2`) で `compileDebugJavaWithJavac` エラーが発生しビルドが失敗していた。
-- **対処内容**:
-  - `purchases_flutter` を `^10.3.0` にアップグレード。
-  - `PurchaseResult` に戻り値の型が変わった `Purchases.purchasePackage(package)` のコード ([settings_screen.dart](file:///C:/Users/81801/Documents/dev/app/kokoro_talk/lib/src/screens/settings_screen.dart#L175-L176)) を最新のAPI構造に合わせて修正。
+ストア提出に向けたレビューと修正の記録です。
+コード側の対応は完了しており、残るのは開発者アカウント操作のみです（[docs/6_release_checklist.md](docs/6_release_checklist.md)）。
 
 ---
 
-## 2. 検証結果
+## 1. リリースを止めていた問題の修正
 
-### 2.1. ユニットテストおよびWidgetテストの実行
-以下のテストを作成・実行し、**すべて正常にパス（計9項目）**しました。
-- **モデルテスト (`test/models_test.dart`)**: モデルクラスの生成と `copyWith` の動作検証。
-- **サービス結合テスト (`test/services_test.dart`)**: プリセットカードの自動登録、カスタムカードの保存/削除、音声設定の永続化動作。
-- **UI Widgetテスト (`test/widget_ui_test.dart`)**: `ParentGateScreen` の初期描画および認証ボタンのバリデーション挙動。
-- **既存のテスト (`test/widget_test.dart`)**: 画面置き換えに伴うインポートエラーを修正し正常化。
+### 1.1. 到達不能コードが残っていた（`dead_code` 警告2件）
+`comm_board_screen.dart` と `settings_screen.dart` の `_buildAdWidget()` の先頭に
+「モック画像撮影のため一時的に完全非表示」という `return` が残っており、
+以降の処理がすべて到達不能になっていました。
+（その後 1.6 のとおり、広告機能そのものを削除しています。）
 
-#### テスト実行結果
-```bash
-$ flutter test
-00:04 +9: All tests passed!
+### 1.2. iOSでカメラ・写真を使うとクラッシュする
+`ios/Runner/Info.plist` に `NSCameraUsageDescription` / `NSPhotoLibraryUsageDescription` が
+なく、カード作成で画像を選ぼうとした時点で **iOSがアプリを強制終了**する状態でした
+（App Store審査でも確実にリジェクト）。日本語の用途説明を追加しました。
+
+あわせて `ITSAppUsesNonExemptEncryption=false` を追加し、
+ビルドのたびに輸出コンプライアンスを聞かれないようにしています。
+
+### 1.3. Android リリースビルドがデバッグ鍵で署名されていた
+`android/app/build.gradle.kts` は `signingConfigs.getByName("debug")` のままで、
+Google Play にアップロードできない状態でした。
+
+`android/key.properties`（ローカル）と環境変数（CI）の両方から署名情報を読む
+`release` 署名設定を追加。署名情報が未配置のときだけデバッグ鍵にフォールバックし、
+その旨を Gradle が警告するようにしています。
+
+> 検証: 使い捨てキーストアで `flutter build apk --release` を実行し、
+> `apksigner verify --print-certs` で `key.properties` の証明書が使われることを確認済み（実行後に破棄）。
+
+### 1.4. 保護者確認（ペアレンタルゲート）がなかった
+子どもが設定タブから、音声設定の変更も **課金の購入操作** も直接できる状態でした。
+
+`ParentGateScreen` を新規作成し、設定タブの手前に配置。
+漢数字で提示した2数の足し算に正解しないと通過できません（誤答時は出題を差し替え）。
+
+### 1.5. 規約・プライバシーポリシーがアプリ内に存在しなかった
+アプリ内課金を持つアプリでは、Apple App Store Review Guideline 3.1.2 により
+料金・購入内容・規約へのリンクの明示が必須です。
+
+`LegalScreen` を新規作成し、プライバシーポリシー／利用規約／購入条件の
+全文をアプリに同梱（通信不要でオフラインでも閲覧可）。購入ダイアログにも
+料金・買い切りである旨・復元方法の要約と各文書へのリンクを追加しました。
+
+### 1.6. 広告の全面削除（方針変更）
+当初はAdMobバナーを表示する実装で、しかも `AdManager` の `kReleaseMode` 分岐が
+本番・テストとも同じテストIDを返す状態でした（テストIDでの本番配信は
+AdMobのポリシー違反である無効なトラフィックにあたります）。
+
+その後、**お子様が使うアプリで誤タップのリスクを負うべきではない**という判断から、
+広告そのものを取りやめました。`google_mobile_ads` の依存、`AdManager`、
+`AndroidManifest.xml` / `Info.plist` / xcconfig のAdMob設定、CIの広告ID受け渡しまで
+すべて削除しています。収益はココロプレミアム（買い切り）のみです。
+
+この方針が後から崩れないよう、`docs/2_development_guide.md` にも
+「広告SDKを再導入しないこと」を明記しました。
+AABのサイズも 55.6MB → 51.3MB に減っています。
+
+### 1.7. 標準UIが英語で表示されていた
+`flutter_localizations` を導入し、`locale: Locale('ja')` と各 delegate を設定しました。
+
+---
+
+## 2. 機能・UXの改善
+
+### 2.0. 課金をサブスクから買い切りへ（方針変更）
+当初はRevenueCatによる月額300円のサブスクリプションでした。
+既存アプリ GarageNote と同じ `in_app_purchase`（Flutter公式）による
+非消費型（買い切り）商品の実装に統一し、RevenueCatは依存ごと削除しています
+（未契約かつ他プロジェクトにも前例がないため）。
+
+価格はストアの `ProductDetails.price` をそのまま表示します。ハードコードすると
+店頭価格とズレて審査で指摘されるためで、`AppConfig.premiumFallbackPriceLabel`（600円）は
+ストアに接続できなかったときのみ使われます。
+
+### 2.1. プリセット絵カードが全部同じ見た目だった ★
+プリセット16枚は `assets/images/preset/*.png` を参照していましたが、
+**この画像は1枚も存在せず**、`pubspec.yaml` にアセット宣言もありませんでした。
+結果、フォールバックのカテゴリアイコンが表示され、
+「うれしい」「かなしい」「おこる」「つかれた」が **すべて同じアイコン** という、
+絵カードアプリとして成立しない状態でした。
+
+全プリセットを絵文字表現に変更し、1枚ずつ見た目が異なるようにしました。
+あわせてAACの中核語彙カテゴリ **「きほん」**（はい／いや／たすけて／ちょうだい／
+もっと／おわり／まって／ありがとう）を新設し、各カテゴリを8枚に拡充（計40枚）。
+
+既存ユーザーにも反映されるよう、`presetVersion` によるマイグレーションを実装しています
+（ユーザーが作成したカスタムカードには影響しません）。
+
+### 2.2. 写真から作ったカードがいずれ消える ★
+`image_picker` が返すパスは **OSのキャッシュ領域**で、いつ削除されてもおかしくありません。
+さらに絶対パスで保存していたため、iOSではアプリ更新でコンテナのパスが変わると
+既存の写真カードが**全滅**します。
+
+選択した画像をアプリ専用ディレクトリへコピーし、`local:ファイル名` という
+相対参照で保存する方式に変更しました。旧バージョンの絶対パスもそのまま解決できます。
+カード削除時には画像ファイルも削除します。
+
+### 2.3. テーマカラーのコントラスト不足
+`パステルピンク` (#FFB5B5) 等が `ColorScheme.primary` に設定され、その上に白文字
+（`onPrimary`）が乗るため、コントラスト比が約2:1しかなく判読困難でした。
+同系色のまま彩度・明度を調整し、白文字が読める値に変更しました。
+
+### 2.4. 分析レポートの集計不整合
+削除済みカードのタップ履歴が総数には含まれるがランキングには出ず、
+カテゴリ比率の合計が100%にならないことがありました。
+削除済みカードを集計から除外するよう修正し、ランキングに「？」が出る問題も解消しました。
+
+---
+
+## 3. 実機（エミュレータ）で動かして見つかった問題
+
+コードを読むだけでは気づけず、実際に起動して初めて分かったものです。
+
+### 3.1. 絵カードの並び順が定義順になっていなかった ★
+Hive の `box.values` は登録順を保証しないため、カードが実質ランダムな順序で
+表示されていました。「きほん」カテゴリの先頭が「おわり」になっており、
+最も使う「はい」は最初の画面に見えていませんでした。
+
+絵カードは**位置が変わると子どもが混乱する**ため、順序の安定は機能そのものです。
+プリセットは定義順、カスタムカードはその後ろに作成順で並ぶよう明示的にソートし、
+テストで order を検証するようにしました。
+
+### 3.2. センテンスバーで2枚目のカードが見切れる
+操作ボタン3つが幅を取り、カードの表示領域が1.3枚分しかありませんでした。
+「おみず ちょうだい」と並べても2枚目が「ち…」で切れて読めない状態でした。
+
+カードとボタンを一回り小さくしたうえで、**カード追加時に末尾へ自動スクロール**
+するようにしました。今は2枚が完全に見え、それ以上でも最新のカードが必ず見えます。
+
+### 3.3. 保護者確認の「1文字消す」が未入力でも押せる見た目だった
+処理側は空なら何もしないので実害はありませんでしたが、決定ボタンと違って
+グレーアウトしておらず不統一でした。未入力時は無効表示にしました。
+
+### 3.4. 商品情報の取得に失敗したとき、再試行する手段がなかった
+購入ダイアログを開き直す以外に方法がなく、通信が一時的に不安定なだけでも
+行き止まりになっていました。エラー文言を具体的にし、
+「もういちど読み込む」ボタンを追加しました。
+
+---
+
+## 4. 不要コードの削除
+
+前身アプリ（気分日記アプリ「Aura」）の残骸が動作コードとして残っていました。
+
+- 削除: `home_screen.dart` / `record_screen.dart` / `mood_provider.dart` / `mood_entry.dart`
+- `StorageService` から MoodEntry 関連メソッドと `mood_entries_box` を削除
+- `AuraTheme` からダークテーマ・感情グラデーション定義（全て未使用）を削除
+- 未同梱フォント (`Quicksand` / `Outfit` / `Inter`) への参照を削除（実行時に無視されるだけの記述）
+- `main.dart` から未使用の `MoodProvider` と `intl` 依存を削除
+- `run_log.txt`（440KB）を `.gitignore` に追加
+
+---
+
+## 5. CI・Fastlane設定の修正
+
+テンプレートのプレースホルダーが残っていました。
+
+| ファイル | 修正前 | 修正後 |
+|---|---|---|
+| `android/fastlane/Appfile` | `com.example.template.flutter_template_project` | `com.hikuzawa.kokorotalk` |
+| `ios/fastlane/Appfile` | `com.example.template.flutterTemplateProject` / `your-apple-id@example.com` / `YOUR_TEAM_ID` | 実際の値 |
+| `ios/fastlane/Fastfile` | `ios/Runner/ExportOptions.plist`（存在しないパス） | `ios/ExportOptions.plist` |
+| `ios/fastlane/Fastfile` | `flutter_template_project.ipa` 決め打ち | ビルド成果物から自動検出 |
+| `android/fastlane/Fastfile` | `skip_upload_metadata: false`（metadataディレクトリ不在でエラー） | `true`（Play Console側で管理） |
+
+さらに、実際に登録されている GitHub Secrets を確認したところ、
+`build_and_release.yml` のiOSジョブが **実行すれば必ず失敗する状態**でした。
+fastlane `match` を使う設計なのに `hikuzawa/ios-certificates` リポジトリが空で、
+`MATCH_PASSWORD` も未登録、参照している `ASC_API_KEY_*` も実際の名前
+（`APP_STORE_CONNECT_API_KEY_*`）と食い違っていたためです。
+
+登録済みの `IOS_P12_BASE64` / `IOS_PROVISION_BASE64` を使う `release_ios.yml` が
+正しいiOSリリース経路だったため、そちらに `analyze` / `test` を追加したうえで、
+壊れていた方のiOSジョブを削除しました。
+
+---
+
+## 6. 検証結果
+
 ```
-
-### 2.2. 静的解析チェック
-`flutter analyze` を実行し、**エラーや警告がゼロ**（警告なし）であることを確認しました。
-
-```bash
 $ flutter analyze
-Analyzing kokoro_talk...
-No issues found! (crying_face)
+No issues found!
+
+$ flutter test
+00:01 +21: All tests passed!
+
+$ flutter build appbundle --release
+√ Built build\app\outputs\bundle\release\app-release.aab (51.3MB)
 ```
+
+> **不安定だったテストの原因を特定して修正しました。**
+> フルスイートで約10回に1回失敗する現象があり、当初は画像削除の問題だと考えて
+> 本番コードに再試行を入れましたが、これは見当違いでした。
+> 実際の原因はテストの `tearDown` で、Windows では Hive のファイルハンドルが
+> 解放されるまでの一瞬、一時ディレクトリの再帰削除が
+> `ERROR_DIR_NOT_EMPTY (errno 145)` で失敗していました。
+> 失敗するテストが毎回違って見えたのはこのためです。
+>
+> 投機的に入れた本番コードの再試行は元に戻し、`test/test_support.dart` の
+> `removeTempDir()` で後片付けを再試行するようにしました。修正後は20回連続でパスしています。
+
+追加したテスト:
+
+| ファイル | 内容 |
+|---|---|
+| `test/preset_cards_test.dart` | プリセットのID重複・絵文字の一意性、`emoji:` 形式での登録、「きほん」カテゴリの語彙、**カードの表示順**、バージョン更新時にカスタムカードが消えないこと、画像の永続化とカード削除時のファイル削除、旧絶対パスの後方互換 |
+| `test/parent_gate_test.dart` | 正解時に通過、誤答時の出題差し替えと入力クリア、未入力時の決定ボタン無効化、入力2桁制限 |
+| `test/navigation_gate_test.dart` | 設定タブが保護者確認なしでは開けないこと、キャンセル時にタブが切り替わらないこと |
+| `test/test_support.dart` | Windowsで不安定だった一時ディレクトリ削除の共通ヘルパー |
+
+### エミュレータでの実機確認とスクリーンショット撮影
+最初はエミュレータが `device offline` のまま起動しませんでしたが、
+原因は前回起動したインスタンスがAVDをロックしたまま残っていたことでした
+（`FATAL | Running multiple emulators with the same AVD`）。
+プロセスを終了して再起動したところ正常に動作し、実機同様の確認ができました。
+
+画面サイズを `adb shell wm size 1320x2868` / `wm density 480` に設定することで、
+App Store の 6.9インチ要件（1320×2868）そのままのスクリーンショットを
+リサイズなしで取得しています。成果物は `store_assets/` にあります。
+
+実際に動かして初めて分かった不具合は「3. 実機で見つかった問題」に記載しました。
+
+### 未検証（実機が必要）
+以下はエミュレータでは確認できないため、実機での確認が残っています。
+日本語TTSの発話、振動、カメラ/写真の権限ダイアログ、サンドボックス購入。
+[docs/6_release_checklist.md](docs/6_release_checklist.md) の「D. 実機での動作確認」を参照してください。
 
 ---
 
-## 3. リポジトリ・CI/CD環境の設定
-- プライベートリポジトリ `https://github.com/hikuzawa/kokoro_talk` を新規作成し、リモート（origin）として紐付け完了。
-- `global_secrets.env` に記載されていた Apple および Google 関連の Secrets (8項目) を GitHub Secrets に自動セットアップ完了。
-- 既存の GitHub Actions および Fastlane ワークフローは変更せず、そのまま維持しています。
+## 7. v1.0 のスコープ
+
+- **iOSのみ提出** — Android（Google Play）は今回申請しません。
+  コードと設定は対応済みのまま据え置いてあり、申請時はチェックリストのG章だけ行えば出せます
+- **広告なし** — 広告SDKを一切同梱していません
+- **買い切りのみ** — ココロプレミアム（600円・非消費型）の1商品
+- **日本語・日本のみでの配信**
+
+多言語対応は v1.0 のリリース完了後に着手します。
+現状の課題（文言のハードコード、カテゴリ名が日本語のまま識別子になっている点、
+TTSが `ja-JP` 固定である点など）と対応方針は、
+[docs/6_release_checklist.md](docs/6_release_checklist.md) の
+「F. 次のステップ：他国向け対応」に整理しました。

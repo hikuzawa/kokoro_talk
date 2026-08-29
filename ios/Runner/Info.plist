@@ -45,7 +45,11 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
-	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>NSCameraUsageDescription</key>
+	<string>オリジナルの絵カードを作るために、カメラで写真を撮影します。撮影した写真はこの端末の中だけに保存され、外部に送信されることはありません。</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>オリジナルの絵カードを作るために、写真を選択します。選んだ写真はこの端末の中だけに保存され、外部に送信されることはありません。</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

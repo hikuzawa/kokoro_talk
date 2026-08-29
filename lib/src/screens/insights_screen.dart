@@ -19,6 +19,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
   List<CardModel> _allCards = [];
   bool _isLoading = true;
 
+  /// 集計対象のカテゴリ（表示順）
+  static const List<String> _categories = ['きほん', 'きもち', 'たべもの', 'あくしょん', 'ばしょ'];
+
   @override
   void initState() {
     super.initState();
@@ -73,27 +76,27 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 削除済みカードの統計は集計から除外する
+    final cardsById = {for (final c in _allCards) c.id: c};
+    final liveTaps = _tapCounts.entries.where((e) => cardsById.containsKey(e.key)).toList();
+
     // 総タップ数の集計
-    final totalTaps = _tapCounts.values.fold(0, (sum, val) => sum + val);
+    final totalTaps = liveTaps.fold(0, (sum, e) => sum + e.value);
 
     // カテゴリごとのタップ数の集計
     final categoryTaps = <String, int>{
-      'きもち': 0,
-      'たべもの': 0,
-      'あくしょん': 0,
-      'ばしょ': 0,
+      for (final category in _categories) category: 0,
     };
 
-    for (var entry in _tapCounts.entries) {
-      final card = _allCards.firstWhere((c) => c.id == entry.key, orElse: () => CardModel(id: '', name: '', imagePath: '', category: '', isPreset: false));
-      if (card.id.isNotEmpty && categoryTaps.containsKey(card.category)) {
-        categoryTaps[card.category] = (categoryTaps[card.category] ?? 0) + entry.value;
+    for (final entry in liveTaps) {
+      final category = cardsById[entry.key]!.category;
+      if (categoryTaps.containsKey(category)) {
+        categoryTaps[category] = categoryTaps[category]! + entry.value;
       }
     }
 
     // よく使うカードランキング (Top 5)
-    final sortedTaps = _tapCounts.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final sortedTaps = liveTaps.toList()..sort((a, b) => b.value.compareTo(a.value));
     final topTaps = sortedTaps.take(5).toList();
 
     return Scaffold(
@@ -159,7 +162,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
   Widget _buildTotalTapsCard(int totalTaps) {
     return Card(
       elevation: 0,
-      color: Theme.of(context).primaryColor.withOpacity(0.12),
+      color: Theme.of(context).primaryColor.withValues(alpha: 0.12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
         side: BorderSide(color: Theme.of(context).primaryColor, width: 2),
@@ -196,13 +199,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   Widget _buildCategoryChart(Map<String, int> categoryTaps, int totalTaps) {
-    final Map<String, Color> catColors = {
-      'きもち': AuraTheme.categoryFeelingColor,
-      'たべもの': AuraTheme.categoryFoodColor,
-      'あくしょん': AuraTheme.categoryActionColor,
-      'ばしょ': AuraTheme.categoryPlaceColor,
-    };
-
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -227,7 +223,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     return Expanded(
                       flex: (percentage * 100).round(),
                       child: Container(
-                        color: catColors[entry.key],
+                        color: AuraTheme.categoryColor(entry.key),
                       ),
                     );
                   }).toList(),
@@ -240,7 +236,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
             // ラベル凡例
             ...categoryTaps.entries.map((entry) {
               final percentage = totalTaps > 0 ? (entry.value / totalTaps * 100).toStringAsFixed(1) : '0';
-              final color = catColors[entry.key] ?? Colors.grey;
+              final color = AuraTheme.categoryColor(entry.key);
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(
@@ -287,12 +283,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
               itemCount: topTaps.length,
               itemBuilder: (context, index) {
                 final entry = topTaps[index];
-                final card = _allCards.firstWhere((c) => c.id == entry.key, orElse: () => CardModel(id: '', name: '？', imagePath: '', category: '', isPreset: false));
+                final card = _allCards.firstWhere((c) => c.id == entry.key);
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
-                    backgroundColor: Theme.of(context).primaryColor.withOpacity(0.2),
-                    child: Text('${index + 1}', style: TextStyle(color: Theme.of(context).primaryColor, fontWeight: FontWeight.bold)),
+                    backgroundColor: AuraTheme.categoryColor(card.category),
+                    child: Text('${index + 1}', style: const TextStyle(color: AuraTheme.pastelTextPrimary, fontWeight: FontWeight.bold)),
                   ),
                   title: Text(
                     card.name,

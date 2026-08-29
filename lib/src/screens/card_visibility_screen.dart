@@ -130,36 +130,15 @@ class _CardVisibilityScreenState extends State<CardVisibilityScreen> {
         ),
         child: const Icon(Icons.text_fields, color: Colors.grey),
       );
-    } else if (card.imagePath.startsWith('assets/')) {
-      IconData categoryIcon = Icons.image;
-      switch (card.category) {
-        case 'きもち':
-          categoryIcon = Icons.emoji_emotions_outlined;
-          break;
-        case 'たべもの':
-          categoryIcon = Icons.restaurant;
-          break;
-        case 'あくしょん':
-          categoryIcon = Icons.directions_run;
-          break;
-        case 'ばしょ':
-          categoryIcon = Icons.place_outlined;
-          break;
-      }
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(categoryIcon, size: size * 0.6, color: Colors.grey),
-      );
     } else {
+      final resolvedPath = _storageService.resolveImagePath(card.imagePath);
+      if (resolvedPath == null) {
+        return const Icon(Icons.broken_image, color: Colors.grey);
+      }
       return ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: Image.file(
-          File(card.imagePath),
+          File(resolvedPath),
           width: size,
           height: size,
           fit: BoxFit.cover,
