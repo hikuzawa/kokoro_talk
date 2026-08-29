@@ -162,17 +162,59 @@ def update_app_info(client: AscClient, app_id: str, dry_run: bool) -> None:
 # --------------------------------------------------------------------------
 
 def ensure_version(client: AscClient, app_id: str, dry_run: bool) -> dict[str, Any] | None:
+    """編集可能なバージョンを取得します。無ければ作成します。
+
+    アプリ枠を作った時点で ASC 側がバージョンを自動生成していることがあり、
+    その状態で新規作成しようとすると 409 になります。
+    既存の編集可能なバージョンがあればそれを使い、
+    バージョン番号が pubspec と違う場合だけ揃えます。
+    """
     versions = client.get_all(
         f'/v1/apps/{app_id}/appStoreVersions',
         {'filter[platform]': PLATFORM, 'limit': 200},
     )
+
     for version in versions:
         attrs = version.get('attributes', {})
-        if attrs.get('versionString') == VERSION_STRING:
-            log(f'  バージョン {VERSION_STRING} は既に存在します（state={attrs.get("appStoreState")}）。')
+        log(f'  既存バージョン: {attrs.get("versionString")} (state={attrs.get("appStoreState")})')
+
+    # 提出前で編集できる状態のもの
+    editable_states = {
+        'PREPARE_FOR_SUBMISSION',
+        'DEVELOPER_REJECTED',
+        'REJECTED',
+        'METADATA_REJECTED',
+        'INVALID_BINARY',
+    }
+    editable = [
+        v for v in versions
+        if v.get('attributes', {}).get('appStoreState') in editable_states
+    ]
+
+    if editable:
+        version = editable[0]
+        current_string = version.get('attributes', {}).get('versionString')
+        if current_string == VERSION_STRING:
+            log(f'  バージョン {VERSION_STRING} を使用します。')
             return version
 
-    log(f'  バージョン {VERSION_STRING} は未作成です。')
+        log(f'  バージョン番号を {current_string} → {VERSION_STRING} に変更します。')
+        if dry_run:
+            return version
+        client.request(
+            'PATCH',
+            f"/v1/appStoreVersions/{version['id']}",
+            body={
+                'data': {
+                    'type': 'appStoreVersions',
+                    'id': version['id'],
+                    'attributes': {'versionString': VERSION_STRING},
+                }
+            },
+        )
+        return version
+
+    log(f'  編集可能なバージョンがありません。{VERSION_STRING} を作成します。')
     if dry_run:
         return None
 
