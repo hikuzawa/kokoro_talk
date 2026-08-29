@@ -201,7 +201,6 @@ def create_iap(client: AscClient, app_id: str) -> dict[str, Any]:
                     'inAppPurchaseType': 'NON_CONSUMABLE',
                     'reviewNote': REVIEW_NOTE,
                     'familySharable': False,
-                    'availableInAllTerritories': True,
                 },
                 'relationships': {
                     'app': {'data': {'type': 'apps', 'id': app_id}},
