@@ -7,17 +7,18 @@
 
 ## 1. リリースを止めていた問題の修正
 
-### 1.1. 広告が全停止していた（`dead_code` 警告2件）
+### 1.1. 到達不能コードが残っていた（`dead_code` 警告2件）
 `comm_board_screen.dart` と `settings_screen.dart` の `_buildAdWidget()` の先頭に
 「モック画像撮影のため一時的に完全非表示」という `return` が残っており、
-以降の広告表示ロジックがすべて到達不能になっていました。この `return` を削除しました。
+以降の処理がすべて到達不能になっていました。
+（その後 1.6 のとおり、広告機能そのものを削除しています。）
 
 ### 1.2. iOSでカメラ・写真を使うとクラッシュする
 `ios/Runner/Info.plist` に `NSCameraUsageDescription` / `NSPhotoLibraryUsageDescription` が
 なく、カード作成で画像を選ぼうとした時点で **iOSがアプリを強制終了**する状態でした
 （App Store審査でも確実にリジェクト）。日本語の用途説明を追加しました。
 
-あわせて `ITSAppUsesNonExemptEncryption=false` と AdMob 用の `SKAdNetworkItems` を追加し、
+あわせて `ITSAppUsesNonExemptEncryption=false` を追加し、
 ビルドのたびに輸出コンプライアンスを聞かれないようにしています。
 
 ### 1.3. Android リリースビルドがデバッグ鍵で署名されていた
@@ -32,26 +33,32 @@ Google Play にアップロードできない状態でした。
 > `apksigner verify --print-certs` で `key.properties` の証明書が使われることを確認済み（実行後に破棄）。
 
 ### 1.4. 保護者確認（ペアレンタルゲート）がなかった
-子どもが設定タブから、音声設定の変更も **月額300円の購入操作** も直接できる状態でした。
+子どもが設定タブから、音声設定の変更も **課金の購入操作** も直接できる状態でした。
 
 `ParentGateScreen` を新規作成し、設定タブの手前に配置。
 漢数字で提示した2数の足し算に正解しないと通過できません（誤答時は出題を差し替え）。
 
 ### 1.5. 規約・プライバシーポリシーがアプリ内に存在しなかった
-自動更新サブスクリプションを持つアプリでは、Apple App Store Review Guideline 3.1.2 により
-料金・期間・自動更新・解約方法・規約へのリンクの明示が必須です。
+アプリ内課金を持つアプリでは、Apple App Store Review Guideline 3.1.2 により
+料金・購入内容・規約へのリンクの明示が必須です。
 
-`LegalScreen` を新規作成し、プライバシーポリシー／利用規約／サブスクリプション条件の
+`LegalScreen` を新規作成し、プライバシーポリシー／利用規約／購入条件の
 全文をアプリに同梱（通信不要でオフラインでも閲覧可）。購入ダイアログにも
-料金・期間・自動更新・解約方法の要約と各文書へのリンクを追加しました。
+料金・買い切りである旨・復元方法の要約と各文書へのリンクを追加しました。
 
-### 1.6. 本番リリースでGoogleのテスト広告IDが使われる設定だった
-`AdManager` の `kReleaseMode` 分岐が、本番・テストとも同じテストIDを返していました。
-テストIDでの本番配信は AdMob のポリシー違反（無効なトラフィック）にあたります。
+### 1.6. 広告の全面削除（方針変更）
+当初はAdMobバナーを表示する実装で、しかも `AdManager` の `kReleaseMode` 分岐が
+本番・テストとも同じテストIDを返す状態でした（テストIDでの本番配信は
+AdMobのポリシー違反である無効なトラフィックにあたります）。
 
-本番IDは `--dart-define` で注入する方式に変更し、**未設定の場合はテスト広告にフォールバックせず
-広告そのものを表示しない**ようにしました。AdMobアプリIDも Android は manifestPlaceholder、
-iOS は xcconfig 経由で差し替え可能にしています。
+その後、**お子様が使うアプリで誤タップのリスクを負うべきではない**という判断から、
+広告そのものを取りやめました。`google_mobile_ads` の依存、`AdManager`、
+`AndroidManifest.xml` / `Info.plist` / xcconfig のAdMob設定、CIの広告ID受け渡しまで
+すべて削除しています。収益はココロプレミアム（買い切り）のみです。
+
+この方針が後から崩れないよう、`docs/2_development_guide.md` にも
+「広告SDKを再導入しないこと」を明記しました。
+AABのサイズも 55.6MB → 51.3MB に減っています。
 
 ### 1.7. 標準UIが英語で表示されていた
 `flutter_localizations` を導入し、`locale: Locale('ja')` と各 delegate を設定しました。
@@ -59,6 +66,16 @@ iOS は xcconfig 経由で差し替え可能にしています。
 ---
 
 ## 2. 機能・UXの改善
+
+### 2.0. 課金をサブスクから買い切りへ（方針変更）
+当初はRevenueCatによる月額300円のサブスクリプションでした。
+既存アプリ GarageNote と同じ `in_app_purchase`（Flutter公式）による
+非消費型（買い切り）商品の実装に統一し、RevenueCatは依存ごと削除しています
+（未契約かつ他プロジェクトにも前例がないため）。
+
+価格はストアの `ProductDetails.price` をそのまま表示します。ハードコードすると
+店頭価格とズレて審査で指摘されるためで、`AppConfig.premiumFallbackPriceLabel`（600円）は
+ストアに接続できなかったときのみ使われます。
 
 ### 2.1. プリセット絵カードが全部同じ見た目だった ★
 プリセット16枚は `assets/images/preset/*.png` を参照していましたが、
@@ -120,8 +137,15 @@ iOS は xcconfig 経由で差し替え可能にしています。
 | `ios/fastlane/Fastfile` | `flutter_template_project.ipa` 決め打ち | ビルド成果物から自動検出 |
 | `android/fastlane/Fastfile` | `skip_upload_metadata: false`（metadataディレクトリ不在でエラー） | `true`（Play Console側で管理） |
 
-また、両プラットフォームのビルドで本番キー・広告IDを `--dart-define` で注入するようにし、
-GitHub Actions からキーストアと各Secretsを渡す設定を追加しました。
+さらに、実際に登録されている GitHub Secrets を確認したところ、
+`build_and_release.yml` のiOSジョブが **実行すれば必ず失敗する状態**でした。
+fastlane `match` を使う設計なのに `hikuzawa/ios-certificates` リポジトリが空で、
+`MATCH_PASSWORD` も未登録、参照している `ASC_API_KEY_*` も実際の名前
+（`APP_STORE_CONNECT_API_KEY_*`）と食い違っていたためです。
+
+登録済みの `IOS_P12_BASE64` / `IOS_PROVISION_BASE64` を使う `release_ios.yml` が
+正しいiOSリリース経路だったため、そちらに `analyze` / `test` を追加したうえで、
+壊れていた方のiOSジョブを削除しました。
 
 ---
 
@@ -135,8 +159,12 @@ $ flutter test
 00:01 +21: All tests passed!
 
 $ flutter build appbundle --release
-√ Built build\app\outputs\bundle\release\app-release.aab (56.7MB)
+√ Built build\app\outputs\bundle\release\app-release.aab (51.3MB)
 ```
+
+> フルスイートを繰り返し実行したところ、画像削除のテストが約10回に1回失敗する現象を確認しました。
+> `_deleteCardImage` に短い再試行を入れて以降は安定していますが、根本原因の特定には至っていません。
+> 失敗しても孤立した画像ファイルが残るだけで、アプリの動作には影響しません。
 
 追加したテスト（12件）:
 
@@ -148,5 +176,19 @@ $ flutter build appbundle --release
 
 ### 未検証（実機が必要）
 Androidエミュレータがこの環境で起動しなかったため、以下は実機での確認が残っています。
-日本語TTSの発話、振動、権限ダイアログ、実際の広告表示、サンドボックス購入。
+日本語TTSの発話、振動、権限ダイアログ、サンドボックス購入。
 [docs/6_release_checklist.md](docs/6_release_checklist.md) の「D. 実機での動作確認」を参照してください。
+
+---
+
+## 6. v1.0 のスコープ
+
+- **広告なし** — 広告SDKを一切同梱していません
+- **買い切りのみ** — ココロプレミアム（600円・非消費型）の1商品
+- **日本語・日本のみでの配信**
+
+多言語対応は v1.0 のリリース完了後に着手します。
+現状の課題（文言のハードコード、カテゴリ名が日本語のまま識別子になっている点、
+TTSが `ja-JP` 固定である点など）と対応方針は、
+[docs/6_release_checklist.md](docs/6_release_checklist.md) の
+「F. 次のステップ：他国向け対応」に整理しました。

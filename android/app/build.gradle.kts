@@ -32,13 +32,6 @@ android {
 
     defaultConfig {
         applicationId = "com.hikuzawa.kokorotalk"
-
-        // AdMob のアプリID。本番用IDは環境変数 ADMOB_APP_ID_ANDROID または
-        // gradle.properties の admobAppIdAndroid で渡します（未指定時はGoogleのテストID）。
-        manifestPlaceholders["admobAppId"] =
-            System.getenv("ADMOB_APP_ID_ANDROID")
-                ?: (project.findProperty("admobAppIdAndroid") as String?)
-                ?: "ca-app-pub-3940256099942544~3347511713"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

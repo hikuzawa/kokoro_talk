@@ -51,14 +51,5 @@
 	<string>オリジナルの絵カードを作るために、写真を選択します。選んだ写真はこの端末の中だけに保存され、外部に送信されることはありません。</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>SKAdNetworkItems</key>
-	<array>
-		<dict>
-			<key>SKAdNetworkIdentifier</key>
-			<string>cstr6suwn9.skadnetwork</string>
-		</dict>
-	</array>
-	<key>GADApplicationIdentifier</key>
-	<string>$(ADMOB_APP_ID)</string>
 </dict>
 </plist>

@@ -2,12 +2,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:vibration/vibration.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../models/card_model.dart';
 import '../services/storage_service.dart';
 import '../services/tts_service.dart';
 import '../theme/aura_theme.dart';
-import '../ad/ad_manager.dart';
 
 /// コミュニケーションボード画面。
 /// 上部にセンテンスバー、中央にカテゴリタブ、下部にタップしやすい大判絵カードグリッドを配置します。
@@ -28,10 +26,6 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
   List<CardModel> _allCards = [];
   bool _isLoading = true;
 
-  // バナー広告用変数
-  BannerAd? _bannerAd;
-  bool _isBannerAdLoaded = false;
-
   @override
   void initState() {
     super.initState();
@@ -41,13 +35,11 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
-      _loadAdIfNeeded();
     });
   }
 
   @override
   void dispose() {
-    _bannerAd?.dispose();
     _tabController.dispose();
     super.dispose();
   }
@@ -59,26 +51,6 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
       _allCards = _storageService.getAllCards();
       _isLoading = false;
     });
-  }
-
-  /// 広告ロード処理 (無料ユーザーかつ実機環境のみ)
-  void _loadAdIfNeeded() {
-    final isPremium = _storageService.isPremium();
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
-    if (isPremium || isTest) return;
-
-    _bannerAd = AdManager().createBannerAd(
-      onAdLoaded: (ad) {
-        if (!mounted) return;
-        setState(() {
-          _isBannerAdLoaded = true;
-        });
-      },
-      onAdFailedToLoad: (ad, error) {
-        debugPrint('BannerAd failed to load: $error');
-      },
-    );
-    _bannerAd?.load();
   }
 
   /// 画面が再表示（設定変更や新規カード追加後に戻ってきた場合）された際のデータリロード用
@@ -181,43 +153,9 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
                     }).toList(),
                   ),
                 ),
-
-                // 4. 最下部：バナー広告
-                _buildAdWidget(),
               ],
             ),
     );
-  }
-
-  /// バナー広告ウィジェットの構築
-  Widget _buildAdWidget() {
-    final isPremium = _storageService.isPremium();
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
-
-    // プレミアムプランは完全非表示
-    if (isPremium) return const SizedBox.shrink();
-
-    // テスト環境の場合はダミーのバナー枠を表示 (クラッシュ回避)
-    if (isTest) {
-      return Container(
-        height: 50,
-        width: double.infinity,
-        color: Colors.amber.shade100,
-        alignment: Alignment.center,
-        child: const Text('広告バナー (プレミアムで非表示化)', style: TextStyle(color: Colors.black54, fontSize: 12, fontWeight: FontWeight.bold)),
-      );
-    }
-
-    if (_isBannerAdLoaded && _bannerAd != null) {
-      return Container(
-        alignment: Alignment.center,
-        width: _bannerAd!.size.width.toDouble(),
-        height: _bannerAd!.size.height.toDouble(),
-        child: AdWidget(ad: _bannerAd!),
-      );
-    }
-
-    return const SizedBox.shrink();
   }
 
   /// センテンスバーの構築

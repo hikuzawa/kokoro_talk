@@ -74,11 +74,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          # AdMob アプリID（AndroidManifest へ注入）
-          ADMOB_APP_ID_ANDROID: ${{ secrets.ADMOB_APP_ID_ANDROID }}
-          # Dartコードへ --dart-define で渡す本番用の値
-          ADMOB_BANNER_ANDROID: ${{ secrets.ADMOB_BANNER_ANDROID }}
-          ADMOB_INTERSTITIAL_ANDROID: ${{ secrets.ADMOB_INTERSTITIAL_ANDROID }}
+          # Dartコードへ --dart-define で渡す値
           PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
 
   # iOSの配信は .github/workflows/release_ios.yml で行います。

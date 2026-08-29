@@ -1,15 +1,12 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../config/app_config.dart';
 import '../services/purchase_service.dart';
 import '../services/storage_service.dart';
 import '../services/tts_service.dart';
 import '../providers/theme_provider.dart';
 import '../theme/aura_theme.dart';
-import '../ad/ad_manager.dart';
 import 'card_edit_screen.dart';
 import 'custom_cards_screen.dart';
 import 'card_visibility_screen.dart';
@@ -33,23 +30,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   double _speechPitch = 1.0;
   bool _isLoading = true;
 
-  // バナー広告用変数
-  BannerAd? _bannerAd;
-  bool _isBannerAdLoaded = false;
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
-      _loadAdIfNeeded();
     });
-  }
-
-  @override
-  void dispose() {
-    _bannerAd?.dispose();
-    super.dispose();
   }
 
   void _loadData() {
@@ -63,34 +49,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
-  /// 広告ロード処理
-  void _loadAdIfNeeded() {
-    _bannerAd?.dispose();
-    _bannerAd = null;
-    _isBannerAdLoaded = false;
-
-    final isPremium = _storageService.isPremium();
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
-    if (isPremium || isTest) {
-      setState(() {});
-      return;
-    }
-
-    _bannerAd = AdManager().createBannerAd(
-      onAdLoaded: (ad) {
-        if (!mounted) return;
-        setState(() {
-          _isBannerAdLoaded = true;
-        });
-      },
-      onAdFailedToLoad: (ad, error) {
-        debugPrint('Settings BannerAd failed to load: $error');
-      },
-    );
-    _bannerAd?.load();
-  }
-
-  /// プレミアム案内ダイアログの表示（無料・有料の機能比較表、テスト購入機能付き）
   /// プレミアム（買い切り）のご案内ダイアログ。
   void _showPremiumBenefitsDialog() {
     final controller = context.read<PremiumController>();
@@ -121,14 +79,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     Text(
                       '${premium.priceLabel} の買い切りで、以下のすべての機能が使えるようになります。'
-                      '月額料金はかからず、一度のお支払いでずっとお使いいただけます。',
+                      '月額料金はかからず、一度のお支払いでずっとお使いいただけます。\n\n'
+                      'なお、無料のままでも広告は表示されません。'
+                      'お子様の誤タップを防ぐため、このアプリには広告を一切入れていません。',
                       style: const TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 16),
                     _buildFeatureComparisonRow('カスタムカード作成', '5枚まで', '無制限'),
                     _buildFeatureComparisonRow('こころ分析レポート', '利用不可', 'よく使う言葉や傾向の可視化'),
                     _buildFeatureComparisonRow('カードの表示・非表示', '利用不可', '認知にあわせた非表示設定'),
-                    _buildFeatureComparisonRow('広告表示', '表示あり', '完全非表示'),
                     const SizedBox(height: 24),
                     Center(
                       child: Text(
@@ -261,10 +220,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// 購入・復元のあとに、広告や機能ロックの表示を更新します。
+  /// 購入・復元のあとに、機能ロックの表示を更新します。
   void _refreshAfterPurchase() {
     setState(() {});
-    _loadAdIfNeeded();
   }
 
   Widget _buildFeatureComparisonRow(String feature, String freeVal, String premiumVal) {
@@ -756,43 +714,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       const SizedBox(height: 16),
                     ],
                   ),
-                ),
-                // 下部：バナー広告
-                _buildAdWidget(),
-              ],
+                ),              ],
             ),
     );
-  }
-
-  /// バナー広告ウィジェットの構築
-  Widget _buildAdWidget() {
-    final isPremium = _storageService.isPremium();
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
-
-    // プレミアムプランは完全非表示
-    if (isPremium) return const SizedBox.shrink();
-
-    // テスト環境の場合はダミーのバナー枠を表示 (クラッシュ回避)
-    if (isTest) {
-      return Container(
-        height: 50,
-        width: double.infinity,
-        color: Colors.amber.shade100,
-        alignment: Alignment.center,
-        child: const Text('広告バナー (プレミアムで非表示化)', style: TextStyle(color: Colors.black54, fontSize: 12, fontWeight: FontWeight.bold)),
-      );
-    }
-
-    if (_isBannerAdLoaded && _bannerAd != null) {
-      return Container(
-        alignment: Alignment.center,
-        width: _bannerAd!.size.width.toDouble(),
-        height: _bannerAd!.size.height.toDouble(),
-        child: AdWidget(ad: _bannerAd!),
-      );
-    }
-
-    return const SizedBox.shrink();
   }
 
   Widget _buildSectionHeader(String title) {

@@ -2,6 +2,11 @@
 
 App Store / Google Play への提出手順と、提出前に必ず確認すべき項目をまとめたものです。
 
+**v1.0 の方針**
+- **広告なし** — お子様の誤タップを防ぐため、広告SDKを一切同梱していません。
+- **買い切りのみ** — 収益はココロプレミアム（600円・非消費型）の1商品だけです。
+- **日本語・日本のみ** — 多言語対応は v1.0 リリース完了後に着手します（F章）。
+
 コード側の対応は完了しています。残っているのは **開発者アカウントの操作が必要な作業だけ** です。
 「A. 提出前に必要な作業」を上から順に埋めれば提出できます。
 
@@ -47,30 +52,7 @@ base64 -w 0 upload-keystore.jks
 
 登録先: `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`
 
-### A-2. AdMob でアプリを登録してIDを取得
-
-> **APIキーの発行は不要です。** AdMobに「APIキー」はありません。
-> 管理画面でアプリを登録すると、アプリIDと広告ユニットIDが自動的に払い出されます。
-
-AdMobのパブリッシャーアカウントは既にお持ちです（`pub-2605108020912009`）。
-`hikuzawa.github.io/app-ads.txt` も同じパブリッシャーIDで公開済みのため、**変更不要**です。
-
-必要なのは「こころトーク」を**新しいアプリとしてAdMobに登録**することだけです
-（TimeHackの `ca-app-pub-2605108020912009~1245090757` は別アプリのIDなので流用できません）。
-
-AdMob管理画面で Android/iOS それぞれ登録し、以下を取得します。
-
-| 取得するID | 反映先 |
-|---|---|
-| アプリID (`ca-app-pub-xxx~yyy`) Android | Secrets `ADMOB_APP_ID_ANDROID`（`AndroidManifest.xml` に自動注入） |
-| アプリID (`ca-app-pub-xxx~yyy`) iOS | `ios/Flutter/Release.xcconfig` の `ADMOB_APP_ID` を書き換え |
-| バナー広告ユニットID Android | Secrets `ADMOB_BANNER_ANDROID` |
-| バナー広告ユニットID iOS | Secrets `ADMOB_BANNER_IOS` |
-
-> 広告ユニットIDが未設定のリリースビルドでは、テスト広告を出す代わりに**広告そのものを表示しません**
-> （`AdManager.isBannerAdAvailable`）。設定漏れがあっても違反にはなりませんが、収益も発生しません。
-
-### A-3. アプリ内課金（買い切り）商品の登録
+### A-2. アプリ内課金（買い切り）商品の登録
 
 GarageNote と同じく `in_app_purchase`（Flutter公式プラグイン）で実装しています。
 **RevenueCat などの外部サービスは使いません。APIキーの発行も不要です。**
@@ -96,7 +78,7 @@ com.hikuzawa.kokorotalk.premium
 > 購入ボタンが押せず、リジェクトされます。ビルド提出と同時に商品も審査に出してください。
 > Android は、内部テストトラックにアップロード済みでないと商品情報を取得できません。
 
-### A-4. プライバシーポリシー／サポートページの公開 ✅ 公開済み
+### A-3. プライバシーポリシー／サポートページの公開 ✅ 公開済み
 
 TimeHack・GarageNote と同じ `hikuzawa/hikuzawa.github.io` の形式に合わせて、
 2ページを作成済みです（`style.css` を共用、Service Provider は Aito Takazawa、
@@ -122,7 +104,7 @@ TimeHackの雛形との差分として、アプリ内課金（買い切り・決
 gh secret set PRIVACY_POLICY_URL --repo hikuzawa/kokoro_talk --body "https://hikuzawa.github.io/kokorotalk.html"
 ```
 
-### A-5. Firebase 設定ファイルの配置（任意）
+### A-4. Firebase 設定ファイルの配置（任意）
 
 Firebase Analytics を使う場合のみ必要です。
 
@@ -132,7 +114,7 @@ Firebase Analytics を使う場合のみ必要です。
 未配置でも**クラッシュせず、分析だけが無効化**されます（`AnalyticsManager` で握り潰し済み）。
 不要であれば `firebase_core` / `firebase_analytics` を pubspec から外しても構いません。
 
-### A-6. スクリーンショットの撮影
+### A-5. スクリーンショットの撮影
 
 `design/output/` に既存のモックがありますが、**実機/シミュレータの実画面**での撮影を推奨します。
 
@@ -156,30 +138,32 @@ Firebase Analytics を使う場合のみ必要です。
 
 | 項目 | 回答 |
 |---|---|
+| 販売地域 | **日本のみ**（v1.0。多言語対応後に拡大） |
 | 年齢制限 | 4+ |
-| アプリ内課金 | **あり**（買い切り・非消費型 1件） |
 | カテゴリ | 教育 / メディカル（第2） |
-| サードパーティ広告を含むか | **はい**（AdMob） |
-| Kids Category への登録 | **登録しない**（3rd party広告と分析があるため要件を満たさない） |
-| App Privacy: 収集するデータ | 「使用状況データ」「識別子」→ サードパーティ広告に使用 |
+| アプリ内課金 | **あり**（買い切り・非消費型 1件） |
+| サードパーティ広告を含むか | **いいえ**（広告SDKを同梱していません） |
+| App Privacy: 収集するデータ | 「使用状況データ」のみ（Firebase Analytics・トラッキングには使用しない） |
 | 輸出コンプライアンス | 暗号化なし（`ITSAppUsesNonExemptEncryption=false` 設定済み・毎回の質問は出ません） |
 | 審査メモ | 「設定画面は保護者確認（計算問題）の背後にあります。答えは画面に漢数字で表示される2つの数の和です」と記載 |
 
-> **注意**: Kids Category に登録する場合、サードパーティ広告と分析は原則禁止です。
-> 広告収益を優先するなら「教育」カテゴリでの通常申請を推奨します。
+> **Kids Category について**: 広告を削除したことで、Kids Category への申請が現実的な選択肢になりました。
+> ただし Kids Category では**第三者の分析SDKも原則不可**のため、登録する場合は
+> Firebase Analytics も外す必要があります（`AnalyticsManager` は握り潰し実装なので、
+> pubspec から `firebase_core` / `firebase_analytics` を削除するだけで動作します）。
+> Kids Category は審査が厳しく差し戻しも多いため、**v1.0 は「教育」カテゴリでの通常申請を推奨**します。
 
 ### B-2. Google Play
 
 | 項目 | 回答 |
 |---|---|
+| 販売地域 | **日本のみ**（v1.0） |
 | コンテンツのレーティング | 全年齢対象 |
-| ターゲット層 | 「子供と大人」を選ぶ場合は **ファミリー向けポリシー**への準拠が必要（広告SDKの認定が必須） |
-| データセーフティ | 「デバイスID・広告ID」を収集/共有、「アプリのアクティビティ」を収集 |
-| 広告を含むか | **はい** |
+| 広告を含むか | **いいえ** |
+| アプリ内購入 | **あり**（買い切り） |
+| データセーフティ | 「アプリのアクティビティ（アプリ内の操作）」を収集・共有なし。広告IDの収集はなし |
 | 写真/カメラ権限の用途 | 「ユーザーが絵カード用の画像を選択するため」 |
-
-> ターゲット層に13歳未満を含める場合、AdMobを**ファミリー向け認定広告SDK**として設定する必要があります。
-> シンプルに進めるなら、対象年齢を「大人（保護者）向け」として申請するのが確実です。
+| ターゲット層 | 広告がないため「子供と大人」を選んでもファミリー向け広告SDKの認定は不要です |
 
 ---
 
@@ -188,7 +172,7 @@ Firebase Analytics を使う場合のみ必要です。
 ### C-1. ローカルでの本番ビルド
 
 ```bash
-flutter build appbundle --release --dart-define=ADMOB_BANNER_ANDROID=ca-app-pub-xxx/yyy
+flutter build appbundle --release
 ```
 
 生成物: `build/app/outputs/bundle/release/app-release.aab`
@@ -196,7 +180,7 @@ flutter build appbundle --release --dart-define=ADMOB_BANNER_ANDROID=ca-app-pub-
 iOS（macOSが必要）:
 
 ```bash
-flutter build ipa --release --export-options-plist=ios/ExportOptions.plist --dart-define=ADMOB_BANNER_IOS=ca-app-pub-xxx/yyy
+flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
 ```
 
 ### C-2. CI経由での配信
@@ -226,8 +210,6 @@ PLAY_STORE_JSON_KEY
 
 ```
 ANDROID_KEYSTORE_BASE64   ANDROID_KEYSTORE_PASSWORD   ANDROID_KEY_ALIAS   ANDROID_KEY_PASSWORD
-ADMOB_APP_ID_ANDROID      ADMOB_BANNER_ANDROID        ADMOB_INTERSTITIAL_ANDROID
-ADMOB_BANNER_IOS          ADMOB_INTERSTITIAL_IOS
 PRIVACY_POLICY_URL
 ```
 
@@ -242,13 +224,42 @@ PRIVACY_POLICY_URL
 - [ ] カメラ／写真ライブラリの許可ダイアログに日本語の説明文が出る
 - [ ] 写真から作ったカードが、**アプリ再起動後も**表示される
 - [ ] 保護者確認を突破して設定画面に入れる
-- [ ] バナー広告が表示される（本番ID設定後）
 - [ ] サンドボックス環境で購入と「復元する」が動作する
-- [ ] プレミアム購入後に広告が消える
 - [ ] 購入画面にストアの価格（600円等）が正しく表示される
+- [ ] アプリ内のどこにも広告が表示されない
 
 ---
 
 ## E. 提出後
 
 `/app-store-analytics` で公開後のインストール数・レビュー・課金状況を確認できます。
+
+---
+
+## F. 次のステップ：他国向け対応（v1.1 以降）
+
+v1.0 は日本語のみ・日本のみでの配信です。海外展開時に必要な作業を記録しておきます。
+
+### F-1. 現状（v1.0 時点）
+- UI文言はすべて Dart ソースに日本語でハードコード
+- `MaterialApp` は `locale: Locale('ja')` で日本語固定
+- プリセットカード40枚の名称が日本語（読み上げテキストも兼ねる）
+- TTS は `ja-JP` 固定。ボイス判定のキーワードも日本語話者向け
+- カテゴリ名（きほん／きもち／たべもの／あくしょん／ばしょ）が識別子として
+  Hive とロジックの両方で使われている
+
+### F-2. 対応が必要な箇所
+1. **文言の外部化** — `flutter_localizations` は導入済みなので、`l10n.yaml` と
+   ARBファイル（`app_ja.arb` / `app_en.arb`）を追加し、ハードコード文字列を差し替える
+2. **カテゴリの識別子と表示名の分離** — 現在は日本語文字列がそのままキーになっているため、
+   `basic` / `feeling` / `food` / `action` / `place` のような言語非依存のIDへ移行する
+   （既存ユーザーのHiveデータ移行が必要。`presetVersion` の仕組みで対応可能）
+3. **プリセットカードの多言語化** — `presetCardDefinitions` に言語別の名称を持たせる
+4. **TTSの言語追従** — 端末ロケールに応じて `setLanguage` を切り替える
+5. **ストア掲載情報** — 英語のメタデータは
+   [4_store_metadata_template.md](4_store_metadata_template.md) に用意済み
+
+### F-3. 進め方の目安
+まず英語（en）のみを追加して2言語構成で検証し、そのうえで対象国を広げるのが安全です。
+AAC アプリは各国の療育現場で使われる語彙が異なるため、
+プリセットカードは翻訳ではなく**その言語圏向けに選び直す**ことを推奨します。

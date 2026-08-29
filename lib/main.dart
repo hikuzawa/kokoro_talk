@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'src/ad/ad_manager.dart';
 import 'src/analytics/analytics_manager.dart';
 import 'src/services/storage_service.dart';
 import 'src/services/purchase_service.dart';
@@ -27,17 +26,12 @@ void main() async {
   final premiumController = PremiumController(PurchaseService(), storageService);
   unawaited(premiumController.init());
 
-  // 広告と分析の初期化をバックグラウンドで開始
+  // 分析の初期化をバックグラウンドで開始
   // 設定ファイル未配置などのエラーで起動自体がクラッシュしないようtry-catchで保護します
   try {
-    final adManager = AdManager();
-    final analyticsManager = AnalyticsManager();
-    await Future.wait([
-      adManager.initialize(),
-      analyticsManager.initialize(),
-    ]).timeout(const Duration(seconds: 2));
+    await AnalyticsManager().initialize().timeout(const Duration(seconds: 2));
   } catch (e) {
-    debugPrint('Firebase or AdMob initialization skipped: $e');
+    debugPrint('Firebase initialization skipped: $e');
   }
 
   runApp(

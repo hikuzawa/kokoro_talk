@@ -3,11 +3,9 @@
 
 default_platform(:android)
 
-# 本番用のキー・広告IDはソースに含めず、環境変数から --dart-define で注入します。
+# 環境ごとに変わる値は、環境変数から --dart-define で注入します。
 def dart_defines
   {
-    "ADMOB_BANNER_ANDROID"    => ENV["ADMOB_BANNER_ANDROID"],
-    "ADMOB_INTERSTITIAL_ANDROID" => ENV["ADMOB_INTERSTITIAL_ANDROID"],
     "PRIVACY_POLICY_URL"      => ENV["PRIVACY_POLICY_URL"],
   }.reject { |_, v| v.nil? || v.empty? }
    .map { |k, v| "--dart-define=#{k}=#{v}" }

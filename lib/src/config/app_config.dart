@@ -1,11 +1,11 @@
 /// アプリ全体の外部設定値を1か所に集約したクラス。
 ///
-/// 本番用のキーやIDはソースコードに直接書かず、ビルド時の `--dart-define` で注入します。
+/// 環境ごとに変わる値は、ビルド時の `--dart-define` で注入します。
 ///
 /// 例:
 /// ```
 /// flutter build appbundle --release \
-///   --dart-define=ADMOB_BANNER_ANDROID=ca-app-pub-xxx/yyy
+///   --dart-define=PRIVACY_POLICY_URL=https://example.com/privacy.html
 /// ```
 class AppConfig {
   AppConfig._();
@@ -36,16 +36,4 @@ class AppConfig {
   /// 使われるのはストアに接続できなかったときだけです。
   /// App Store Connect / Google Play Console で設定する価格と一致させてください。
   static const String premiumFallbackPriceLabel = '600円';
-
-  // --- AdMob 広告ユニットID ---
-  // 未指定のままリリースビルドすると、テスト用IDでの配信（ポリシー違反）を避けるため
-  // 広告そのものを表示しません。AdManager 側で判定しています。
-  static const String admobBannerAndroid =
-      String.fromEnvironment('ADMOB_BANNER_ANDROID', defaultValue: '');
-  static const String admobBannerIos =
-      String.fromEnvironment('ADMOB_BANNER_IOS', defaultValue: '');
-  static const String admobInterstitialAndroid =
-      String.fromEnvironment('ADMOB_INTERSTITIAL_ANDROID', defaultValue: '');
-  static const String admobInterstitialIos =
-      String.fromEnvironment('ADMOB_INTERSTITIAL_IOS', defaultValue: '');
 }

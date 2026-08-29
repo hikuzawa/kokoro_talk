@@ -1,5 +1,1 @@
 #include "Generated.xcconfig"
-
-// AdMob のアプリID。本番用IDに書き換えてください（既定値はGoogleのテストID）。
-// 「//」はxcconfigではコメントのため、URLではなく識別子のみを記述します。
-ADMOB_APP_ID=ca-app-pub-3940256099942544~1458002511

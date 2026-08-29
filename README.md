@@ -14,7 +14,8 @@
 - **オリジナルカード作成** — 写真・絵文字・文字のみの3タイプ
 - **こえの調整** — 速度・高さ・キャラクターボイスの選択
 - **保護者確認（ペアレンタルゲート）** — 設定・課金は漢数字の計算問題の背後
-- **ココロプレミアム（買い切り）** — カード無制限 / 分析レポート / 表示切替 / 広告非表示
+- **広告なし** — お子様の誤タップを防ぐため、広告SDKを同梱していません
+- **ココロプレミアム（買い切り）** — カード無制限 / 分析レポート / カードの表示切替
 
 ## 技術構成
 
@@ -24,8 +25,9 @@
 | 永続化 | Hive（端末内のみ。サーバー送信なし） |
 | 音声合成 | flutter_tts |
 | 課金 | in_app_purchase（買い切り・非消費型） |
-| 広告 | Google AdMob |
+| 広告 | なし（広告SDKを同梱していません） |
 | 分析 | Firebase Analytics（任意） |
+| 対応言語 | 日本語のみ（v1.0） |
 
 ```
 lib/
@@ -48,7 +50,6 @@ lib/
     │   ├── card_visibility_screen.dart
     │   ├── insights_screen.dart
     │   └── legal_screen.dart       # プライバシーポリシー・利用規約・サブスク条件
-    ├── ad/ad_manager.dart
     ├── analytics/analytics_manager.dart
     └── theme/aura_theme.dart
 ```
@@ -75,10 +76,8 @@ flutter test
 
 ## 本番ビルド
 
-APIキーや広告IDはソースに含めず、ビルド時に注入します。
-
 ```bash
-flutter build appbundle --release --dart-define=ADMOB_BANNER_ANDROID=ca-app-pub-xxx/yyy
+flutter build appbundle --release
 ```
 
 提出までの完全な手順は [docs/6_release_checklist.md](docs/6_release_checklist.md) を参照してください。
