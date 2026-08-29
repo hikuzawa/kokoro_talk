@@ -464,6 +464,19 @@ def main() -> int:
             shot = has_review_screenshot(client, iap_id)
             log(f'[dry-run] 価格設定: {"あり" if priced else "なし"}')
             log(f'[dry-run] 審査用スクリーンショット: {"あり" if shot else "なし"}')
+
+            # state が MISSING_METADATA のままのとき、何が足りないかを切り分ける
+            log(f'[dry-run] アプリの主要言語: {app["attributes"].get("primaryLocale")}')
+            locales = [
+                loc.get('attributes', {}).get('locale')
+                for loc in client.get_all(
+                    f'/v2/inAppPurchases/{iap_id}/inAppPurchaseLocalizations'
+                )
+            ]
+            log(f'[dry-run] 商品のローカライズ: {locales}')
+            attrs = iap.get('attributes', {})
+            for key in ('name', 'productId', 'inAppPurchaseType', 'familySharable', 'reviewNote'):
+                log(f'[dry-run]   {key}: {attrs.get(key)!r}')
             return 0
 
         ensure_localization(client, iap_id)
