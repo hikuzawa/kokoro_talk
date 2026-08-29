@@ -1,8 +1,10 @@
 # リリースチェックリスト — こころトーク v1.0.0
 
-App Store / Google Play への提出手順と、提出前に必ず確認すべき項目をまとめたものです。
+App Store への提出手順と、提出前に必ず確認すべき項目をまとめたものです。
 
 **v1.0 の方針**
+- **iOS のみ提出** — Android（Google Play）は今回申請しません。コードと設定は対応済みのまま
+  据え置き、申請する時点で G章の作業だけ行えば出せる状態にしてあります。
 - **広告なし** — お子様の誤タップを防ぐため、広告SDKを一切同梱していません。
 - **買い切りのみ** — 収益はココロプレミアム（600円・非消費型）の1商品だけです。
 - **日本語・日本のみ** — 多言語対応は v1.0 リリース完了後に着手します（F章）。
@@ -14,60 +16,57 @@ App Store / Google Play への提出手順と、提出前に必ず確認すべ�
 
 ## A. 提出前に必要な作業（開発者アカウント操作が必要）
 
-### A-1. Androidアップロード鍵の作成 ★最重要（既存のものがありません）
-
-> 端末内・他プロジェクトを検索しましたが、`*.jks` は `~/.android/debug.keystore`（デバッグ用）
-> しか見つかりませんでした。TimeHack も `key.properties` 方式のコードは入っているものの
-> 実ファイルは存在せず、Codemagic の Androidワークフローも署名設定なしで
-> `flutter build appbundle --release` を実行するだけです。
-> つまり **Androidのストア配信はこれが初回** で、流用できる鍵はありません。
-
-
-Google Play に提出するには、リリース署名鍵が必要です。
-**この鍵とパスワードを紛失すると、以後アプリを更新できなくなります。**
-必ずパスワードマネージャー等に保管してください。
-
-```bash
-keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
-```
-
-作成した `.jks` をリポジトリの外（例: `~/keys/`）に置き、`android/key.properties` を作成します。
-
-```properties
-storePassword=（keystoreのパスワード）
-keyPassword=（キーのパスワード）
-keyAlias=upload
-storeFile=（.jksへの絶対パス）
-```
-
-> `android/key.properties` と `*.jks` は `.gitignore` 済みです。**絶対にコミットしないでください。**
-> 未配置のままビルドするとデバッグ鍵で署名され、Playにアップロードできません
-> （その場合は Gradle が警告を出力します）。
-
-CI（GitHub Actions）で使う場合は、`.jks` をBase64化して GitHub Secrets に登録します。
-
-```bash
-base64 -w 0 upload-keystore.jks
-```
-
-登録先: `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`
-
-### A-2. アプリ内課金（買い切り）商品の登録
+### A-1. アプリ内課金（買い切り）商品の登録 ★自動化済み
 
 GarageNote と同じく `in_app_purchase`（Flutter公式プラグイン）で実装しています。
 **RevenueCat などの外部サービスは使いません。APIキーの発行も不要です。**
 やることはストア側で商品を1つ登録するだけです。
 
-商品ID（両ストア共通・コード側と一致させること）:
+商品の定義（コード側と一致させること）:
 
-```
-com.hikuzawa.kokorotalk.premium
+| 項目 | 値 |
+|---|---|
+| 商品ID | `com.hikuzawa.kokorotalk.premium` |
+| タイプ | **非消費型 (Non-Consumable)** |
+| 参照名（内部管理用） | `Kokoro Premium` |
+| 表示名（日本語） | `ココロプレミアム` |
+| 価格 | **600円** |
+
+#### 自動登録（推奨）
+
+登録済みの App Store Connect API キーを使って、GitHub Actions から作成できます。
+何度実行しても同じ結果になります（既にあればスキップ、ローカライズのみ更新）。
+
+1. GitHub の Actions タブ → **Create In-App Purchase (買い切り商品の登録)**
+2. まず `dry_run = true`（既定）のまま実行し、アプリと商品の現状を確認
+3. 問題なければ `dry_run = false` で再実行
+
+ローカルから実行する場合:
+
+```bash
+pip install pyjwt cryptography requests
+export APP_STORE_CONNECT_API_KEY_ID=...
+export APP_STORE_CONNECT_API_KEY_ISSUER=...
+export APP_STORE_CONNECT_API_KEY_CONTENT="$(cat AuthKey_XXXX.p8)"
+python tool/create_iap.py --dry-run   # 確認
+python tool/create_iap.py             # 実行
 ```
 
-| ストア | 商品タイプ | 登録場所 |
-|---|---|---|
-| App Store Connect | **非消費型 (Non-Consumable)** | App内課金 > App内課金を作成 |
-| Google Play Console | **1回限りの購入 (One-time product)** | 収益化 > アプリ内アイテム > アプリ内商品 |
+スクリプトが行うこと（[tool/create_iap.py](../tool/create_iap.py)）:
+1. Bundle ID `com.hikuzawa.kokorotalk` からアプリを特定
+2. 非消費型の商品を作成（審査担当者向けに保護者確認の通り方も `reviewNote` に記載）
+3. 日本語の表示名・説明を登録
+4. 日本の価格ポイントから600円を探して価格スケジュールを作成
+
+> **APIでは設定できない項目が1つあります。** 「審査用スクリーンショット」は
+> App Store Connect の画面から手動でアップロードしてください。
+> 未設定だと商品を審査に出せません。購入ダイアログのスクリーンショットで構いません。
+
+#### 手動で登録する場合
+
+App Store Connect → App内課金 → 「App内課金を作成」から、上の表のとおり登録します。
+
+#### 共通の注意
 
 価格はストア側で設定した金額が購入画面にそのまま表示されます
 （`ProductDetails.price` を使用）。ストアから取得できなかった場合のみ
@@ -76,9 +75,8 @@ com.hikuzawa.kokorotalk.premium
 
 > **審査時の注意**: 商品が「審査の準備完了」状態になっていないと、審査担当者の端末で
 > 購入ボタンが押せず、リジェクトされます。ビルド提出と同時に商品も審査に出してください。
-> Android は、内部テストトラックにアップロード済みでないと商品情報を取得できません。
 
-### A-3. プライバシーポリシー／サポートページの公開 ✅ 公開済み
+### A-2. プライバシーポリシー／サポートページの公開 ✅ 公開済み
 
 TimeHack・GarageNote と同じ `hikuzawa/hikuzawa.github.io` の形式に合わせて、
 2ページを作成済みです（`style.css` を共用、Service Provider は Aito Takazawa、
@@ -104,7 +102,7 @@ TimeHackの雛形との差分として、アプリ内課金（買い切り・決
 gh secret set PRIVACY_POLICY_URL --repo hikuzawa/kokoro_talk --body "https://hikuzawa.github.io/kokorotalk.html"
 ```
 
-### A-4. Firebase 設定ファイルの配置（任意）
+### A-3. Firebase 設定ファイルの配置（任意）
 
 Firebase Analytics を使う場合のみ必要です。
 
@@ -114,7 +112,7 @@ Firebase Analytics を使う場合のみ必要です。
 未配置でも**クラッシュせず、分析だけが無効化**されます（`AnalyticsManager` で握り潰し済み）。
 不要であれば `firebase_core` / `firebase_analytics` を pubspec から外しても構いません。
 
-### A-5. スクリーンショットの撮影
+### A-4. スクリーンショットの撮影
 
 `design/output/` に既存のモックがありますが、**実機/シミュレータの実画面**での撮影を推奨します。
 
@@ -134,7 +132,7 @@ Firebase Analytics を使う場合のみ必要です。
 
 ## B. ストア申請フォームの回答
 
-### B-1. Apple App Store
+### B-1. Apple App Store（v1.0 の提出先）
 
 | 項目 | 回答 |
 |---|---|
@@ -153,44 +151,29 @@ Firebase Analytics を使う場合のみ必要です。
 > pubspec から `firebase_core` / `firebase_analytics` を削除するだけで動作します）。
 > Kids Category は審査が厳しく差し戻しも多いため、**v1.0 は「教育」カテゴリでの通常申請を推奨**します。
 
-### B-2. Google Play
-
-| 項目 | 回答 |
-|---|---|
-| 販売地域 | **日本のみ**（v1.0） |
-| コンテンツのレーティング | 全年齢対象 |
-| 広告を含むか | **いいえ** |
-| アプリ内購入 | **あり**（買い切り） |
-| データセーフティ | 「アプリのアクティビティ（アプリ内の操作）」を収集・共有なし。広告IDの収集はなし |
-| 写真/カメラ権限の用途 | 「ユーザーが絵カード用の画像を選択するため」 |
-| ターゲット層 | 広告がないため「子供と大人」を選んでもファミリー向け広告SDKの認定は不要です |
-
 ---
 
 ## C. ビルドと配信
 
-### C-1. ローカルでの本番ビルド
-
-```bash
-flutter build appbundle --release
-```
-
-生成物: `build/app/outputs/bundle/release/app-release.aab`
-
-iOS（macOSが必要）:
+### C-1. ローカルでの本番ビルド（iOS / macOSが必要）
 
 ```bash
 flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
 ```
 
+生成物: `build/ios/ipa/*.ipa`
+
+> Android用のAAB（`flutter build appbundle --release`）もビルドは通りますが、
+> 署名鍵が未配置のためデバッグ鍵で署名されます。詳細は G章。
+
 ### C-2. CI経由での配信
 
-ワークフローは2本に整理しました（どちらも手動実行）。
+ワークフローは2本あります（どちらも手動実行）。**v1.0 で使うのは iOS の方だけです。**
 
-| ワークフロー | 対象 | 配信先 |
-|---|---|---|
-| `Build and Release (Android)` | Android | Google Play 内部テスト |
-| `iOS Auto Release to App Store` | iOS | TestFlight |
+| ワークフロー | 対象 | 配信先 | v1.0での使用 |
+|---|---|---|---|
+| `iOS Auto Release to App Store` | iOS | TestFlight | **これを使います** |
+| `Build and Release (Android)` | Android | Google Play 内部テスト | 使いません（G章） |
 
 > **iOSについて**: 以前 `build_and_release.yml` にあった fastlane `match` を使うiOSジョブは削除しました。
 > `hikuzawa/ios-certificates` リポジトリが**空**で、`MATCH_PASSWORD` などのSecretsも
@@ -206,12 +189,17 @@ IOS_P12_BASE64   IOS_P12_PASSWORD   IOS_PROVISION_BASE64   IOS_KEYCHAIN_PASSWORD
 PLAY_STORE_JSON_KEY
 ```
 
-**未登録で、追加が必要なSecrets**:
+**v1.0（iOS）で追加が必要なSecrets**:
 
 ```
-ANDROID_KEYSTORE_BASE64   ANDROID_KEYSTORE_PASSWORD   ANDROID_KEY_ALIAS   ANDROID_KEY_PASSWORD
 PRIVACY_POLICY_URL
 ```
+
+```bash
+gh secret set PRIVACY_POLICY_URL --repo hikuzawa/kokoro_talk --body "https://hikuzawa.github.io/kokorotalk.html"
+```
+
+> `ANDROID_KEYSTORE_*` は Android を申請する時点で登録します（G章）。
 
 ---
 
@@ -224,7 +212,7 @@ PRIVACY_POLICY_URL
 - [ ] カメラ／写真ライブラリの許可ダイアログに日本語の説明文が出る
 - [ ] 写真から作ったカードが、**アプリ再起動後も**表示される
 - [ ] 保護者確認を突破して設定画面に入れる
-- [ ] サンドボックス環境で購入と「復元する」が動作する
+- [ ] サンドボックス環境で購入と「復元する」が動作する（Sandboxテスターでサインイン）
 - [ ] 購入画面にストアの価格（600円等）が正しく表示される
 - [ ] アプリ内のどこにも広告が表示されない
 
@@ -263,3 +251,74 @@ v1.0 は日本語のみ・日本のみでの配信です。海外展開時に必
 まず英語（en）のみを追加して2言語構成で検証し、そのうえで対象国を広げるのが安全です。
 AAC アプリは各国の療育現場で使われる語彙が異なるため、
 プリセットカードは翻訳ではなく**その言語圏向けに選び直す**ことを推奨します。
+
+---
+
+## G. Android（Google Play）— 今回は申請しません
+
+v1.0 では **iOS のみ**を提出します。Android 側のコードと設定（署名設定・権限・課金）は
+すでに対応済みで、そのまま据え置いています。申請する段になったら、この章の作業だけ行えば出せます。
+
+> **現状**: `android/key.properties` が未配置のため、リリースビルドはデバッグ鍵で署名されます
+> （Gradle が警告を出します）。ローカルでの動作確認には使えますが、Playにはアップロードできません。
+> GitHub Actions の `Build and Release (Android)` ワークフローも、鍵のSecretsが未登録のため
+> 実行しても提出可能なAABにはなりません。**Androidを申請するまでは実行しないでください。**
+
+### G-1. Androidアップロード鍵の作成 ★最重要（既存のものがありません）
+
+> 端末内・他プロジェクトを検索しましたが、`*.jks` は `~/.android/debug.keystore`（デバッグ用）
+> しか見つかりませんでした。TimeHack も `key.properties` 方式のコードは入っているものの
+> 実ファイルは存在せず、Codemagic の Androidワークフローも署名設定なしで
+> `flutter build appbundle --release` を実行するだけです。
+> つまり **Androidのストア配信はこれが初回** で、流用できる鍵はありません。
+
+
+Google Play に提出するには、リリース署名鍵が必要です。
+**この鍵とパスワードを紛失すると、以後アプリを更新できなくなります。**
+必ずパスワードマネージャー等に保管してください。
+
+```bash
+keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+作成した `.jks` をリポジトリの外（例: `~/keys/`）に置き、`android/key.properties` を作成します。
+
+```properties
+storePassword=（keystoreのパスワード）
+keyPassword=（キーのパスワード）
+keyAlias=upload
+storeFile=（.jksへの絶対パス）
+```
+
+> `android/key.properties` と `*.jks` は `.gitignore` 済みです。**絶対にコミットしないでください。**
+> 未配置のままビルドするとデバッグ鍵で署名され、Playにアップロードできません
+> （その場合は Gradle が警告を出力します）。
+
+CI（GitHub Actions）で使う場合は、`.jks` をBase64化して GitHub Secrets に登録します。
+
+```bash
+base64 -w 0 upload-keystore.jks
+```
+
+登録先: `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`
+
+### G-2. Google Play 申請フォームの回答
+
+| 項目 | 回答 |
+|---|---|
+| 販売地域 | **日本のみ**（v1.0） |
+| コンテンツのレーティング | 全年齢対象 |
+| 広告を含むか | **いいえ** |
+| アプリ内購入 | **あり**（買い切り） |
+| データセーフティ | 「アプリのアクティビティ（アプリ内の操作）」を収集・共有なし。広告IDの収集はなし |
+| 写真/カメラ権限の用途 | 「ユーザーが絵カード用の画像を選択するため」 |
+| ターゲット層 | 広告がないため「子供と大人」を選んでもファミリー向け広告SDKの認定は不要です |
+
+### G-3. Android特有の注意点
+
+- 買い切り商品（`com.hikuzawa.kokorotalk.premium`）は Play Console 側でも
+  「1回限りの購入」として別途登録が必要です。iOS の登録は流用されません。
+  `tool/create_iap.py` は App Store Connect 専用のため、Play 側は
+  Play Console から手動で登録してください（収益化 > アプリ内アイテム > アプリ内商品）。
+- Play では、内部テストトラックにAABをアップロードしないと商品情報を取得できません。
+  実機での購入テストはアップロード後になります。

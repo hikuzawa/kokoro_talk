@@ -28,6 +28,7 @@
 | 広告 | なし（広告SDKを同梱していません） |
 | 分析 | Firebase Analytics（任意） |
 | 対応言語 | 日本語のみ（v1.0） |
+| 配信 | v1.0 は iOS のみ（Androidは対応済みだが申請は後日） |
 
 ```
 lib/
@@ -81,6 +82,12 @@ flutter build appbundle --release
 ```
 
 提出までの完全な手順は [docs/6_release_checklist.md](docs/6_release_checklist.md) を参照してください。
+
+## ツール
+
+| スクリプト | 用途 |
+|---|---|
+| [tool/create_iap.py](tool/create_iap.py) | App Store Connect に買い切り商品を作成（GitHub Actions の `Create In-App Purchase` からも実行可） |
 
 ## ドキュメント
 
