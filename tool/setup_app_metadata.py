@@ -32,7 +32,8 @@ PRIVACY_POLICY_URL = 'https://hikuzawa.github.io/kokorotalk.html'
 SUPPORT_URL = 'https://hikuzawa.github.io/kokorotalk-support.html'
 
 # --- App情報（バージョンに依存しない） ---
-APP_NAME = 'こころトーク - 絵カードでおしゃべり'  # 上限30文字
+# ASC に登録済みの表示名をそのまま維持する（短縮せず、既存の値と一致させている）
+APP_NAME = 'こころトーク - 絵カードでおしゃべりサポート'  # 上限30文字
 APP_SUBTITLE = 'こどものための絵カード会話アプリ'  # 上限30文字
 
 # --- バージョンごとの掲載情報 ---
