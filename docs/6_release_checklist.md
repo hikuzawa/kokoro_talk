@@ -14,32 +14,61 @@ App Store への提出手順と、提出前に必ず確認すべき項目をま�
 
 ---
 
-## A. 提出前に必要な作業（開発者アカウント操作が必要）
+## A. 提出前に必要な作業
 
-### A-1. アプリ内課金（買い切り）商品の登録 ★自動化済み
+**実施済み**
+- ✅ アプリ内課金（買い切り）商品の登録・価格設定・審査用スクショのアップロード (A-1 / A-5)
+- ✅ プライバシーポリシー／サポートページの公開 (A-2)
+- ✅ ストア用スクリーンショットの撮影・生成 (A-4)
+- ✅ GitHub Secrets `PRIVACY_POLICY_URL` の登録
+- ✅ `main` へのマージと push
+
+**残っている作業**
+1. App Store Connect でプライバシーポリシーURL・サポートURLを設定 (A-2)
+2. 商品の `state` が `MISSING_METADATA` のままの点を画面で確認 (A-1)
+3. ストア掲載情報（説明文・スクリーンショット）の登録 (A-4 の画像を使用)
+4. 実機での動作確認 (D章) ← **これが最後の関門です**
+5. ビルドを TestFlight へ配信して提出 (C章)
+
+---
+
+### A-1. アプリ内課金（買い切り）商品の登録 ✅ 登録済み
 
 GarageNote と同じく `in_app_purchase`（Flutter公式プラグイン）で実装しています。
 **RevenueCat などの外部サービスは使いません。APIキーの発行も不要です。**
-やることはストア側で商品を1つ登録するだけです。
 
-商品の定義（コード側と一致させること）:
+App Store Connect への登録は **実行済み**です。
 
-| 項目 | 値 |
-|---|---|
-| 商品ID | `com.hikuzawa.kokorotalk.premium` |
-| タイプ | **非消費型 (Non-Consumable)** |
-| 参照名（内部管理用） | `Kokoro Premium` |
-| 表示名（日本語） | `ココロプレミアム` |
-| 価格 | **600円** |
+| 項目 | 値 | 状態 |
+|---|---|---|
+| 商品ID | `com.hikuzawa.kokorotalk.premium` | 登録済み (id=6806673216) |
+| タイプ | 非消費型 (Non-Consumable) | 設定済み |
+| 参照名（内部管理用） | `Kokoro Premium` | 設定済み |
+| 表示名（日本語） | `ココロプレミアム` | 設定済み |
+| 説明（日本語） | カードが無制限に。分析レポートと表示切替も使えます。買い切りです。 | 設定済み |
+| 価格 | 600円 | 設定済み |
+| 審査メモ | 保護者確認の通り方を記載 | 設定済み |
+| 審査用スクリーンショット | `premium_dialog.png` | アップロード済み |
 
-#### 自動登録（推奨）
+> **1点だけ確認をお願いします。**
+> API から見える必須項目はすべて設定済みですが、商品の `state` が
+> `MISSING_METADATA` のままです。App Store Connect の画面を開くと、
+> 何が不足しているかが明示されます（新規アプリの初回リリースでは、
+> 商品を最初のバージョンに紐付けて一緒に提出するまで
+> この状態が続くのが通常です）。
+> 画面上で不足項目が示された場合は、そこだけ手で埋めてください。
+
+再実行する場合（何度実行しても同じ結果になります）:
+
+#### 自動登録（推奨）#### 自動登録（推奨）
 
 登録済みの App Store Connect API キーを使って、GitHub Actions から作成できます。
 何度実行しても同じ結果になります（既にあればスキップ、ローカライズのみ更新）。
 
 1. GitHub の Actions タブ → **Create In-App Purchase (買い切り商品の登録)**
 2. まず `dry_run = true`（既定）のまま実行し、アプリと商品の現状を確認
-3. 問題なければ `dry_run = false` で再実行
+   （価格・スクリーンショットの有無、ローカライズ一覧などを表示します）
+3. 変更が必要なら `dry_run = false` で再実行
 
 ローカルから実行する場合:
 
@@ -93,14 +122,9 @@ TimeHackの雛形との差分として、アプリ内課金（買い切り・決
 
 あとは各コンソールへ登録するだけです。
 
-- App Store Connect の「App のプライバシーポリシーURL」→ プライバシーポリシーのURL
-- App Store Connect の「サポートURL」→ サポートのURL
-- Google Play Console の「プライバシーポリシー」→ プライバシーポリシーのURL
-- GitHub Secrets `PRIVACY_POLICY_URL` → プライバシーポリシーのURL
-
-```bash
-gh secret set PRIVACY_POLICY_URL --repo hikuzawa/kokoro_talk --body "https://hikuzawa.github.io/kokorotalk.html"
-```
+- GitHub Secrets `PRIVACY_POLICY_URL` → ✅ 登録済み
+- App Store Connect の「App のプライバシーポリシーURL」→ プライバシーポリシーのURL（**要設定**）
+- App Store Connect の「サポートURL」→ サポートのURL（**要設定**）
 
 ### A-3. Firebase 設定ファイルの配置（任意）
 
