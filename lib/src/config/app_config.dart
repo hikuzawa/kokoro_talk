@@ -31,7 +31,10 @@ class AppConfig {
   static const String premiumProductId = 'com.hikuzawa.kokorotalk.premium';
 
   /// ストアから価格を取得できなかった場合に表示する価格。
-  /// ストア側で設定した実際の価格と一致させてください。
+  ///
+  /// 通常は `ProductDetails.price`（ストアの表示価格）を使うため、この値が
+  /// 使われるのはストアに接続できなかったときだけです。
+  /// App Store Connect / Google Play Console で設定する価格と一致させてください。
   static const String premiumFallbackPriceLabel = '600円';
 
   // --- AdMob 広告ユニットID ---

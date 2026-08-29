@@ -47,7 +47,10 @@ base64 -w 0 upload-keystore.jks
 
 登録先: `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`
 
-### A-2. AdMob の本番IDを取得して設定
+### A-2. AdMob でアプリを登録してIDを取得
+
+> **APIキーの発行は不要です。** AdMobに「APIキー」はありません。
+> 管理画面でアプリを登録すると、アプリIDと広告ユニットIDが自動的に払い出されます。
 
 AdMobのパブリッシャーアカウントは既にお持ちです（`pub-2605108020912009`）。
 `hikuzawa.github.io/app-ads.txt` も同じパブリッシャーIDで公開済みのため、**変更不要**です。
@@ -93,27 +96,31 @@ com.hikuzawa.kokorotalk.premium
 > 購入ボタンが押せず、リジェクトされます。ビルド提出と同時に商品も審査に出してください。
 > Android は、内部テストトラックにアップロード済みでないと商品情報を取得できません。
 
-### A-4. プライバシーポリシー／サポートページの公開 【ページ作成済み】
+### A-4. プライバシーポリシー／サポートページの公開 ✅ 公開済み
 
 TimeHack・GarageNote と同じ `hikuzawa/hikuzawa.github.io` の形式に合わせて、
 2ページを作成済みです（`style.css` を共用、Service Provider は Aito Takazawa、
 連絡先は aito.hikuzawa@gmail.com）。
 
-| ファイル | 公開後のURL |
-|---|---|
-| `kokorotalk.html` | `https://hikuzawa.github.io/kokorotalk.html` |
-| `kokorotalk-support.html` | `https://hikuzawa.github.io/kokorotalk-support.html` |
+| 用途 | URL | 状態 |
+|---|---|---|
+| プライバシーポリシー | https://hikuzawa.github.io/kokorotalk.html | 公開済み (200) |
+| サポート | https://hikuzawa.github.io/kokorotalk-support.html | 公開済み (200) |
 
 TimeHackの雛形との差分として、アプリ内課金（買い切り・決済はApple/Googleが管理）、
 端末内のみのデータ保存、カメラ/写真の用途、保護者確認について追記し、
 日本語版も併記しています。
 
-`hikuzawa.github.io` リポジトリへ配置したうえで、以下に登録してください。
+あとは各コンソールへ登録するだけです。
 
-- App Store Connect の「App のプライバシーポリシーURL」→ `kokorotalk.html`
-- App Store Connect の「サポートURL」→ `kokorotalk-support.html`
-- Google Play Console の「プライバシーポリシー」→ `kokorotalk.html`
-- GitHub Secrets `PRIVACY_POLICY_URL` → `kokorotalk.html`
+- App Store Connect の「App のプライバシーポリシーURL」→ プライバシーポリシーのURL
+- App Store Connect の「サポートURL」→ サポートのURL
+- Google Play Console の「プライバシーポリシー」→ プライバシーポリシーのURL
+- GitHub Secrets `PRIVACY_POLICY_URL` → プライバシーポリシーのURL
+
+```bash
+gh secret set PRIVACY_POLICY_URL --repo hikuzawa/kokoro_talk --body "https://hikuzawa.github.io/kokorotalk.html"
+```
 
 ### A-5. Firebase 設定ファイルの配置（任意）
 
