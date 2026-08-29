@@ -4,9 +4,9 @@ import '../config/app_config.dart';
 import '../theme/aura_theme.dart';
 
 /// 表示する法務ドキュメントの種類。
-enum LegalDocument { privacyPolicy, termsOfUse, subscriptionTerms }
+enum LegalDocument { privacyPolicy, termsOfUse, purchaseTerms }
 
-/// プライバシーポリシー・利用規約・サブスクリプション条件の表示画面。
+/// プライバシーポリシー・利用規約・購入条件の表示画面。
 ///
 /// ストア審査（Apple App Store Review Guideline 3.1.2 / Google Play）では、
 /// これらをアプリ内から参照できることが求められます。
@@ -28,8 +28,8 @@ class LegalScreen extends StatelessWidget {
         return 'プライバシーポリシー';
       case LegalDocument.termsOfUse:
         return '利用規約';
-      case LegalDocument.subscriptionTerms:
-        return 'サブスクリプションについて';
+      case LegalDocument.purchaseTerms:
+        return 'ココロプレミアムの購入について';
     }
   }
 
@@ -39,8 +39,8 @@ class LegalScreen extends StatelessWidget {
         return _privacyPolicyText;
       case LegalDocument.termsOfUse:
         return _termsOfUseText;
-      case LegalDocument.subscriptionTerms:
-        return _subscriptionTermsText;
+      case LegalDocument.purchaseTerms:
+        return _purchaseTermsText;
     }
   }
 
@@ -99,11 +99,11 @@ const String _privacyPolicyText = '''
 本アプリでは、以下の第三者サービスを利用しています。各サービスは、広告配信や利用状況の分析のために、端末の識別子等の情報を取得する場合があります。
 
 ・Google AdMob（広告配信）
-　無料プランでのみ画面下部にバナー広告を表示します。プレミアムプランに加入すると広告は表示されません。
+　無料版でのみ画面下部にバナー広告を表示します。ココロプレミアムを購入すると広告は表示されません。
 ・Google Firebase Analytics（利用状況の分析）
 　どの画面が使われているか等の統計情報を、個人を特定しない形で取得します。
-・RevenueCat（サブスクリプションの管理）
-　プレミアムプランの購入・更新状態の管理に利用します。決済情報そのものはApple / Googleが管理し、開発者が受け取ることはありません。
+
+なお、アプリ内課金は Apple（App Store）および Google（Google Play）の仕組みのみを利用しています。決済情報はApple / Googleが管理し、開発者が受け取ることはありません。課金管理のための外部サービスは利用していません。
 
 各サービスにおける情報の取り扱いは、それぞれの提供事業者のプライバシーポリシーをご確認ください。
 
@@ -150,40 +150,43 @@ const String _termsOfUseText = '''
 ${AppConfig.supportEmail}
 ''';
 
-const String _subscriptionTermsText = '''
+const String _purchaseTermsText = '''
 【ココロプレミアムについて】
 
-■ プラン名
+■ 商品名
 ${AppConfig.premiumProductName}
 
 ■ 料金
-${AppConfig.premiumPriceLabel}（税込）
+${AppConfig.premiumFallbackPriceLabel}（税込）／ 買い切り（1回限りのお支払い）
 
-■ 期間
-${AppConfig.premiumPeriodLabel}
+※ 実際の価格はお使いの国・地域のストア表示に従います。購入画面には常にストア上の最新価格が表示されます。
+
+■ 自動更新について
+本商品は買い切りです。サブスクリプション（定期購読）ではありません。
+自動更新や月額料金は一切発生しません。一度ご購入いただければ、追加のお支払いなくそのままお使いいただけます。
 
 ■ 含まれる機能
-・自分でつくるカードが無制限（無料プランは5枚まで）
+・自分でつくるカードが無制限（無料版は5枚まで）
 ・こころ分析レポート（よく使う言葉・カテゴリ比率の可視化）
 ・カードの表示／非表示の切り替え
 ・広告の完全非表示
 
-■ 自動更新について
-サブスクリプションは自動更新されます。現在の期間が終了する24時間以上前に自動更新をオフにしない限り、同じ期間・同じ料金で自動的に更新され、期間終了の24時間以内にアカウントへ課金されます。
+■ 購入の復元
+機種変更や再インストールを行った場合は、プレミアムのご案内画面にある「復元する」ボタンから、購入済みの状態を復元できます。
+購入時と同じApple ID / Googleアカウントでサインインしている必要があります。追加の料金はかかりません。
 
-■ 解約方法
-解約はいつでも可能です。アプリを削除しただけでは解約されませんのでご注意ください。
+■ 返金について
+購入後の返金は、Apple および Google の定めるポリシーに従います。開発者側で個別に返金の手続きを行うことはできません。
 
 ・iPhone / iPad の場合
-　「設定」アプリ →（画面上部のご自身の名前）→「サブスクリプション」→「こころトーク」→「サブスクリプションをキャンセルする」
+　reportaproblem.apple.com から返金を申請できます。
 
 ・Android の場合
-　「Google Play ストア」アプリ →（右上のプロフィールアイコン）→「お支払いと定期購入」→「定期購入」→「こころトーク」→「定期購入を解約」
+　Google Play ヘルプの「払い戻しをリクエストする」から申請できます。
 
-解約後も、支払い済みの期間が終了するまではプレミアム機能をご利用いただけます。期間途中の解約による日割りでの返金は行われません。
-
-■ 購入の復元
-機種変更や再インストールを行った場合は、プレミアムのご案内画面にある「復元する」ボタンから、購入済みの状態を復元できます（購入時と同じApple ID / Googleアカウントでのサインインが必要です）。
+■ ご購入前のご確認のお願い
+プレミアムの各機能は、無料の状態でもアプリ内でご確認いただけます（鍵アイコンの項目をタップすると内容が表示されます）。
+お使いの環境に合うかご確認のうえ、ご購入をご検討ください。
 
 ■ お問い合わせ
 ${AppConfig.supportEmail}

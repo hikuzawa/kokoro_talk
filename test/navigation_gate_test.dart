@@ -6,6 +6,7 @@ import 'package:hive/hive.dart';
 import 'package:provider/provider.dart';
 import 'package:kokoro_talk/src/providers/theme_provider.dart';
 import 'package:kokoro_talk/src/screens/main_navigation_screen.dart';
+import 'package:kokoro_talk/src/services/purchase_service.dart';
 import 'package:kokoro_talk/src/services/storage_service.dart';
 import 'package:kokoro_talk/src/services/tts_service.dart';
 
@@ -45,6 +46,9 @@ void main() {
           Provider<TtsService>.value(value: ttsService),
           ChangeNotifierProvider<ThemeProvider>(
             create: (_) => ThemeProvider(storageService),
+          ),
+          ChangeNotifierProvider<PremiumController>(
+            create: (_) => PremiumController(PurchaseService(), storageService),
           ),
         ],
         child: const MaterialApp(home: MainNavigationScreen()),

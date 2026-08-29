@@ -46,7 +46,7 @@ dependencies:
   flutter_tts: ^3.8.3
   image_picker: ^1.0.4
   path_provider: ^2.1.4
-  purchases_flutter: ^10.3.0
+  in_app_purchase: ^3.2.3
 
 dev_dependencies:
   flutter_test:

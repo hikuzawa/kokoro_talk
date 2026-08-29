@@ -67,15 +67,31 @@ AdMob管理画面で Android/iOS それぞれ登録し、以下を取得しま�
 > 広告ユニットIDが未設定のリリースビルドでは、テスト広告を出す代わりに**広告そのものを表示しません**
 > （`AdManager.isBannerAdAvailable`）。設定漏れがあっても違反にはなりませんが、収益も発生しません。
 
-### A-3. RevenueCat / サブスクリプション商品の設定
+### A-3. アプリ内課金（買い切り）商品の登録
 
-1. RevenueCat でプロジェクトを作成し、Android / iOS のAPIキーを取得
-2. Entitlement を **`premium_entitlement`** という ID で作成（`AppConfig.premiumEntitlementId` と一致させること）
-3. App Store Connect と Google Play Console の両方で、月額300円の自動更新サブスクリプション商品を作成
-4. RevenueCat の Offering に上記商品を紐付け
-5. APIキーを Secrets `RC_API_KEY_ANDROID` / `RC_API_KEY_IOS` に登録
+GarageNote と同じく `in_app_purchase`（Flutter公式プラグイン）で実装しています。
+**RevenueCat などの外部サービスは使いません。APIキーの発行も不要です。**
+やることはストア側で商品を1つ登録するだけです。
 
-> APIキーが未設定の場合、課金SDKは初期化されず、購入ボタンはエラーメッセージを返します（クラッシュはしません）。
+商品ID（両ストア共通・コード側と一致させること）:
+
+```
+com.hikuzawa.kokorotalk.premium
+```
+
+| ストア | 商品タイプ | 登録場所 |
+|---|---|---|
+| App Store Connect | **非消費型 (Non-Consumable)** | App内課金 > App内課金を作成 |
+| Google Play Console | **1回限りの購入 (One-time product)** | 収益化 > アプリ内アイテム > アプリ内商品 |
+
+価格はストア側で設定した金額が購入画面にそのまま表示されます
+（`ProductDetails.price` を使用）。ストアから取得できなかった場合のみ
+`AppConfig.premiumFallbackPriceLabel`（現在 **600円**）が表示されるため、
+ストアで設定した価格と一致させてください。
+
+> **審査時の注意**: 商品が「審査の準備完了」状態になっていないと、審査担当者の端末で
+> 購入ボタンが押せず、リジェクトされます。ビルド提出と同時に商品も審査に出してください。
+> Android は、内部テストトラックにアップロード済みでないと商品情報を取得できません。
 
 ### A-4. プライバシーポリシー／サポートページの公開 【ページ作成済み】
 
@@ -88,7 +104,7 @@ TimeHack・GarageNote と同じ `hikuzawa/hikuzawa.github.io` の形式に合わ
 | `kokorotalk.html` | `https://hikuzawa.github.io/kokorotalk.html` |
 | `kokorotalk-support.html` | `https://hikuzawa.github.io/kokorotalk-support.html` |
 
-TimeHackの雛形との差分として、サブスクリプション（RevenueCat・決済はApple/Googleが管理）、
+TimeHackの雛形との差分として、アプリ内課金（買い切り・決済はApple/Googleが管理）、
 端末内のみのデータ保存、カメラ/写真の用途、保護者確認について追記し、
 日本語版も併記しています。
 
@@ -134,6 +150,7 @@ Firebase Analytics を使う場合のみ必要です。
 | 項目 | 回答 |
 |---|---|
 | 年齢制限 | 4+ |
+| アプリ内課金 | **あり**（買い切り・非消費型 1件） |
 | カテゴリ | 教育 / メディカル（第2） |
 | サードパーティ広告を含むか | **はい**（AdMob） |
 | Kids Category への登録 | **登録しない**（3rd party広告と分析があるため要件を満たさない） |
@@ -164,7 +181,7 @@ Firebase Analytics を使う場合のみ必要です。
 ### C-1. ローカルでの本番ビルド
 
 ```bash
-flutter build appbundle --release --dart-define=RC_API_KEY_ANDROID=goog_xxx --dart-define=ADMOB_BANNER_ANDROID=ca-app-pub-xxx/yyy
+flutter build appbundle --release --dart-define=ADMOB_BANNER_ANDROID=ca-app-pub-xxx/yyy
 ```
 
 生成物: `build/app/outputs/bundle/release/app-release.aab`
@@ -172,7 +189,7 @@ flutter build appbundle --release --dart-define=RC_API_KEY_ANDROID=goog_xxx --da
 iOS（macOSが必要）:
 
 ```bash
-flutter build ipa --release --export-options-plist=ios/ExportOptions.plist --dart-define=RC_API_KEY_IOS=appl_xxx --dart-define=ADMOB_BANNER_IOS=ca-app-pub-xxx/yyy
+flutter build ipa --release --export-options-plist=ios/ExportOptions.plist --dart-define=ADMOB_BANNER_IOS=ca-app-pub-xxx/yyy
 ```
 
 ### C-2. CI経由での配信
@@ -204,7 +221,6 @@ PLAY_STORE_JSON_KEY
 ANDROID_KEYSTORE_BASE64   ANDROID_KEYSTORE_PASSWORD   ANDROID_KEY_ALIAS   ANDROID_KEY_PASSWORD
 ADMOB_APP_ID_ANDROID      ADMOB_BANNER_ANDROID        ADMOB_INTERSTITIAL_ANDROID
 ADMOB_BANNER_IOS          ADMOB_INTERSTITIAL_IOS
-RC_API_KEY_ANDROID        RC_API_KEY_IOS
 PRIVACY_POLICY_URL
 ```
 
@@ -221,7 +237,8 @@ PRIVACY_POLICY_URL
 - [ ] 保護者確認を突破して設定画面に入れる
 - [ ] バナー広告が表示される（本番ID設定後）
 - [ ] サンドボックス環境で購入と「復元する」が動作する
-- [ ] プレミアム加入後に広告が消える
+- [ ] プレミアム購入後に広告が消える
+- [ ] 購入画面にストアの価格（600円等）が正しく表示される
 
 ---
 

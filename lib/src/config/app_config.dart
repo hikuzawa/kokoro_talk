@@ -5,7 +5,6 @@
 /// 例:
 /// ```
 /// flutter build appbundle --release \
-///   --dart-define=RC_API_KEY_ANDROID=goog_xxx \
 ///   --dart-define=ADMOB_BANNER_ANDROID=ca-app-pub-xxx/yyy
 /// ```
 class AppConfig {
@@ -23,19 +22,17 @@ class AppConfig {
   static const String privacyPolicyUrl =
       String.fromEnvironment('PRIVACY_POLICY_URL', defaultValue: '');
 
-  // --- サブスクリプション ---
+  // --- アプリ内課金（買い切り） ---
   static const String premiumProductName = 'ココロプレミアム';
-  static const String premiumPriceLabel = '月額 300円';
-  static const String premiumPeriodLabel = '1か月（自動更新）';
 
-  /// RevenueCat の Entitlement ID（RevenueCatコンソールの設定と一致させます）。
-  static const String premiumEntitlementId = 'premium_entitlement';
+  /// 買い切り商品のID。
+  /// App Store Connect / Google Play Console で、同じ文字列の
+  /// 非消費型（Non-Consumable / 1回限りの購入）商品として登録すること。
+  static const String premiumProductId = 'com.hikuzawa.kokorotalk.premium';
 
-  // --- RevenueCat APIキー ---
-  static const String revenueCatAndroidKey =
-      String.fromEnvironment('RC_API_KEY_ANDROID', defaultValue: '');
-  static const String revenueCatIosKey =
-      String.fromEnvironment('RC_API_KEY_IOS', defaultValue: '');
+  /// ストアから価格を取得できなかった場合に表示する価格。
+  /// ストア側で設定した実際の価格と一致させてください。
+  static const String premiumFallbackPriceLabel = '600円';
 
   // --- AdMob 広告ユニットID ---
   // 未指定のままリリースビルドすると、テスト用IDでの配信（ポリシー違反）を避けるため

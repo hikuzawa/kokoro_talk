@@ -1,13 +1,11 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'package:purchases_flutter/purchases_flutter.dart';
 import 'src/ad/ad_manager.dart';
 import 'src/analytics/analytics_manager.dart';
-import 'src/config/app_config.dart';
 import 'src/services/storage_service.dart';
+import 'src/services/purchase_service.dart';
 import 'src/services/tts_service.dart';
 import 'src/providers/theme_provider.dart';
 import 'src/screens/main_navigation_screen.dart';
@@ -24,31 +22,10 @@ void main() async {
   final ttsService = TtsService(storageService);
   await ttsService.init();
 
-  // アプリ内課金 (RevenueCat) の初期化
-  // APIキーは --dart-define=RC_API_KEY_ANDROID=... / RC_API_KEY_IOS=... で注入します。
-  try {
-    final isTest = Platform.environment.containsKey('FLUTTER_TEST');
-    if (!isTest && (Platform.isAndroid || Platform.isIOS)) {
-      final apiKey = Platform.isAndroid
-          ? AppConfig.revenueCatAndroidKey
-          : AppConfig.revenueCatIosKey;
-
-      if (apiKey.isEmpty) {
-        debugPrint('RevenueCat APIキーが未設定のため、課金機能を無効化して起動します。');
-      } else {
-        if (kDebugMode) {
-          await Purchases.setLogLevel(LogLevel.debug);
-        }
-        await Purchases.configure(PurchasesConfiguration(apiKey));
-        debugPrint('RevenueCat SDK configured.');
-
-        // 最新の購読状態を取得してローカルDBを更新
-        await storageService.updatePremiumStatusFromNetwork();
-      }
-    }
-  } catch (e) {
-    debugPrint('RevenueCat initialization skipped or failed: $e');
-  }
+  // アプリ内課金（買い切り）の初期化
+  // ストアへの接続に失敗しても起動自体は継続します。
+  final premiumController = PremiumController(PurchaseService(), storageService);
+  unawaited(premiumController.init());
 
   // 広告と分析の初期化をバックグラウンドで開始
   // 設定ファイル未配置などのエラーで起動自体がクラッシュしないようtry-catchで保護します
@@ -68,6 +45,7 @@ void main() async {
       providers: [
         Provider<StorageService>.value(value: storageService),
         Provider<TtsService>.value(value: ttsService),
+        ChangeNotifierProvider<PremiumController>.value(value: premiumController),
         ChangeNotifierProvider(
           create: (_) => ThemeProvider(storageService),
         ),

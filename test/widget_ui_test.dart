@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:provider/provider.dart';
 import 'package:kokoro_talk/src/screens/settings_screen.dart';
+import 'package:kokoro_talk/src/services/purchase_service.dart';
 import 'package:kokoro_talk/src/services/storage_service.dart';
 import 'package:kokoro_talk/src/services/tts_service.dart';
 import 'package:kokoro_talk/src/providers/theme_provider.dart';
@@ -51,6 +52,9 @@ void main() {
           ChangeNotifierProvider<ThemeProvider>(
             create: (_) => ThemeProvider(storageService),
           ),
+          ChangeNotifierProvider<PremiumController>(
+            create: (_) => PremiumController(PurchaseService(), storageService),
+          ),
         ],
         child: const MaterialApp(
           home: SettingsScreen(),
@@ -63,10 +67,14 @@ void main() {
 
     // タイトルと各セクション、主要なリスト項目が表示されていることを検証
     expect(find.text('せっていとカードかんり'), findsOneWidget);
-    expect(find.text('プランのご案内'), findsOneWidget);
-    expect(find.text('ココロプレミアム (月額 300円)'), findsOneWidget);
+    expect(find.text('ココロプレミアム'), findsOneWidget);
+    expect(find.text('ココロプレミアム (買い切り)'), findsOneWidget);
     expect(find.text('カードのかんり'), findsOneWidget);
     expect(find.text('あたらしくカードをつくる'), findsOneWidget);
     expect(find.text('つくったカードをかんりする'), findsOneWidget);
+
+    // 買い切りに変更したため、定期購読を示す表記が残っていないこと
+    expect(find.textContaining('月額'), findsNothing);
+    expect(find.textContaining('サブスクリプション'), findsNothing);
   });
 }

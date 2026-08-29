@@ -12,7 +12,7 @@
 *   **サブタイトル** [最大30文字]
     *   `こどものための絵カードおしゃべりアプリ` (19文字)
 *   **プロモーション用テキスト** [最大170文字]
-    *   `声のキャラクター選択を無料開放！タップするだけで楽しく言葉の練習ができる、こどものための絵カードコミュニケーションアプリ。完全広告なしのプレミアムプランもご用意。` (81文字)
+    *   `声のキャラクター選択を無料開放！タップするだけで楽しく言葉の練習ができる、こどものための絵カードコミュニケーションアプリ。広告なしの買い切りプレミアムもご用意。` (78文字)
 *   **キーワード** [合計100文字以内、カンマ区切り]
     *   `こころトーク,絵カード,発達障害,自閉症,療育,言葉の練習,おしゃべり,コミュニケーション,AAC,知育,発語` (51文字)
 *   **概要・説明** [最大4,000文字]
@@ -29,7 +29,8 @@
         ・自分でカードをつくる: 写真やイラストをアップロードして、お気に入りの絵カードを新しく作ることができます（※絵文字やテキストのみのカード作成も対応）。
         ・しんどうフィードバック: タップしたときに心地よい振動が指先に伝わるため、操作の楽しさを引き立てます。
 
-        ◆ ココロプレミアム（月額300円）でさらに便利に:
+        ◆ ココロプレミアム（買い切り）でさらに便利に:
+        ・一度のお支払いだけで、月額料金はかかりません。
         ・作成カード数無制限: 自分でつくるカスタムカードを制限なく何枚でも追加できます（無料版は5枚まで）。
         ・こころ分析レポート: お子様がどの言葉（カード）を多く使ったかを分析し、感情の比率やよく使う言葉を可視化します。
         * カードの表示・非表示: 使わないプリセットカードを非表示にし、画面の雑音を減らしてお子様の認知負荷を軽減できます。
@@ -61,7 +62,7 @@
         • Build Custom Cards: Easily create unique cards using your camera, gallery, emojis, or text-only names.
         • Gentle Haptic Feedback: Provides tactical confirmation on every tap to keep children engaged.
 
-        Kokoro Premium Subscription (Monthly 300 JPY / Approx. 2 USD):
+        Kokoro Premium (One-time purchase - no subscription, no recurring fees):
         • Unlimited Custom Cards: Unlock the 5-card creation limit and add as many custom items as needed.
         • Insights Report: Visualize daily word usage and emotional distribution with custom bar charts.
         • Show/Hide Cards: Hide unnecessary cards to reduce cognitive overload and adapt to your child's learning stage.

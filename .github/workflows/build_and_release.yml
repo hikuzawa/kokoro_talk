@@ -77,7 +77,6 @@ jobs:
           # AdMob アプリID（AndroidManifest へ注入）
           ADMOB_APP_ID_ANDROID: ${{ secrets.ADMOB_APP_ID_ANDROID }}
           # Dartコードへ --dart-define で渡す本番用の値
-          RC_API_KEY_ANDROID: ${{ secrets.RC_API_KEY_ANDROID }}
           ADMOB_BANNER_ANDROID: ${{ secrets.ADMOB_BANNER_ANDROID }}
           ADMOB_INTERSTITIAL_ANDROID: ${{ secrets.ADMOB_INTERSTITIAL_ANDROID }}
           PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}

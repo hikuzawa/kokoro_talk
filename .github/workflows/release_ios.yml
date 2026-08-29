@@ -86,13 +86,12 @@ jobs:
       # --export-options-plist を指定して証明書を指定します
       - name: Build iOS IPA
         env:
-          RC_API_KEY_IOS: ${{ secrets.RC_API_KEY_IOS }}
           ADMOB_BANNER_IOS: ${{ secrets.ADMOB_BANNER_IOS }}
           ADMOB_INTERSTITIAL_IOS: ${{ secrets.ADMOB_INTERSTITIAL_IOS }}
           PRIVACY_POLICY_URL: ${{ secrets.PRIVACY_POLICY_URL }}
         run: |
           DEFINES=""
-          for KEY in RC_API_KEY_IOS ADMOB_BANNER_IOS ADMOB_INTERSTITIAL_IOS PRIVACY_POLICY_URL; do
+          for KEY in ADMOB_BANNER_IOS ADMOB_INTERSTITIAL_IOS PRIVACY_POLICY_URL; do
             VALUE="${!KEY}"
             if [ -n "$VALUE" ]; then
               DEFINES="$DEFINES --dart-define=$KEY=$VALUE"

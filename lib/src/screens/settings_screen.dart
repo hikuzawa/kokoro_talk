@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:purchases_flutter/purchases_flutter.dart';
 import '../config/app_config.dart';
+import '../services/purchase_service.dart';
 import '../services/storage_service.dart';
 import '../services/tts_service.dart';
 import '../providers/theme_provider.dart';
@@ -17,7 +17,7 @@ import 'insights_screen.dart';
 import 'legal_screen.dart';
 
 /// 設定・管理画面。
-/// リストUI形式で、プランのご案内（月額300円）、カード管理、分析レポート、詳細な動作設定を提供します。
+/// リストUI形式で、プレミアム（買い切り）のご案内、カード管理、分析レポート、詳細な動作設定を提供します。
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -91,18 +91,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   /// プレミアム案内ダイアログの表示（無料・有料の機能比較表、テスト購入機能付き）
+  /// プレミアム（買い切り）のご案内ダイアログ。
   void _showPremiumBenefitsDialog() {
-    // 画面表示時にオンライン上の最新契約状態を取得
-    _storageService.updatePremiumStatusFromNetwork().then((_) {
-      if (mounted) setState(() {});
-    });
+    final controller = context.read<PremiumController>();
+
+    // 表示のたびにストアから最新の商品情報を取り直す（価格表記をストアに合わせるため）
+    if (!controller.isPremium) {
+      controller.loadProduct();
+    }
 
     showDialog(
       context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final isPrem = _storageService.isPremium();
+      builder: (dialogContext) {
+        return Consumer<PremiumController>(
+          builder: (context, premium, _) {
+            final isPrem = premium.isPremium;
             return AlertDialog(
               title: const Row(
                 children: [
@@ -116,9 +119,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '${AppConfig.premiumPriceLabel}（税込）で以下のすべてのプレミアム機能が解放されます。',
-                      style: TextStyle(fontSize: 14),
+                    Text(
+                      '${premium.priceLabel} の買い切りで、以下のすべての機能が使えるようになります。'
+                      '月額料金はかからず、一度のお支払いでずっとお使いいただけます。',
+                      style: const TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 16),
                     _buildFeatureComparisonRow('カスタムカード作成', '5枚まで', '無制限'),
@@ -128,7 +132,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 24),
                     Center(
                       child: Text(
-                        isPrem ? '◆ 現在プレミアムプランに加入中 ◆' : '◆ 現在は無料プランです ◆',
+                        isPrem ? '◆ 購入済み（すべての機能が使えます） ◆' : '◆ 現在は無料プランです ◆',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: isPrem ? Colors.green : Colors.grey.shade600,
@@ -136,119 +140,112 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
-
-                    // ストア審査で必須となるサブスクリプションの明示（期間・自動更新・解約方法・規約）
-                    const SizedBox(height: 20),
-                    const Divider(height: 1),
-                    const SizedBox(height: 12),
-                    const Text(
-                      '・プラン名: ${AppConfig.premiumProductName}\n'
-                      '・料金: ${AppConfig.premiumPriceLabel}（税込）\n'
-                      '・期間: ${AppConfig.premiumPeriodLabel}\n'
-                      '・期間終了の24時間以上前に自動更新をオフにしない限り、同額で自動更新されます。\n'
-                      '・解約は端末の「サブスクリプション」設定からいつでも行えます。',
-                      style: TextStyle(fontSize: 11, color: Colors.black54, height: 1.6),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 4,
-                      children: [
-                        TextButton(
-                          style: _compactLinkStyle,
-                          onPressed: () => LegalScreen.open(context, LegalDocument.subscriptionTerms),
-                          child: const Text('サブスクの詳細', style: TextStyle(fontSize: 11)),
-                        ),
-                        TextButton(
-                          style: _compactLinkStyle,
-                          onPressed: () => LegalScreen.open(context, LegalDocument.termsOfUse),
-                          child: const Text('利用規約', style: TextStyle(fontSize: 11)),
-                        ),
-                        TextButton(
-                          style: _compactLinkStyle,
-                          onPressed: () => LegalScreen.open(context, LegalDocument.privacyPolicy),
-                          child: const Text('プライバシーポリシー', style: TextStyle(fontSize: 11)),
-                        ),
-                      ],
-                    ),
+                    if (premium.errorMessage != null && !isPrem) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        premium.errorMessage!,
+                        style: const TextStyle(fontSize: 12, color: Colors.redAccent),
+                      ),
+                    ],
+                    if (!isPrem) ...[
+                      const SizedBox(height: 20),
+                      const Divider(height: 1),
+                      const SizedBox(height: 12),
+                      Text(
+                        '・商品名: ${AppConfig.premiumProductName}\n'
+                        '・料金: ${premium.priceLabel}（税込・1回限りのお支払い）\n'
+                        '・自動更新はありません。継続課金は発生しません。\n'
+                        '・機種変更や再インストールの際は「復元する」で元に戻せます。',
+                        style: const TextStyle(fontSize: 11, color: Colors.black54, height: 1.6),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 4,
+                        children: [
+                          TextButton(
+                            style: _compactLinkStyle,
+                            onPressed: () => LegalScreen.open(context, LegalDocument.purchaseTerms),
+                            child: const Text('購入について', style: TextStyle(fontSize: 11)),
+                          ),
+                          TextButton(
+                            style: _compactLinkStyle,
+                            onPressed: () => LegalScreen.open(context, LegalDocument.termsOfUse),
+                            child: const Text('利用規約', style: TextStyle(fontSize: 11)),
+                          ),
+                          TextButton(
+                            style: _compactLinkStyle,
+                            onPressed: () => LegalScreen.open(context, LegalDocument.privacyPolicy),
+                            child: const Text('プライバシーポリシー', style: TextStyle(fontSize: 11)),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
               actionsAlignment: MainAxisAlignment.spaceBetween,
               actions: [
-                // 左側：購入情報の復元 (リストアボタンはApple審査の必須要件)
+                // 左側：購入情報の復元（Apple審査の必須要件）
                 TextButton(
-                  onPressed: () async {
-                    try {
-                      final purchaserInfo = await Purchases.restorePurchases();
-                      final isEntitled = purchaserInfo.entitlements.all[AppConfig.premiumEntitlementId]?.isActive ?? false;
-                      await _storageService.savePremium(isEntitled);
-                      
-                      if (!context.mounted) return;
-                      setDialogState(() {});
-                      setState(() {});
-                      _loadAdIfNeeded();
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(isEntitled ? '購入情報を復元しました！' : '有効な購入情報が見つかりませんでした。')),
-                      );
-                    } catch (e) {
-                      debugPrint('Restore failed: $e');
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('復元に失敗しました: $e')),
-                      );
-                    }
-                  },
+                  onPressed: premium.isBusy
+                      ? null
+                      : () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          await premium.restore();
+                          if (!mounted) return;
+                          _refreshAfterPurchase();
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                premium.consumeUnlockedFlag()
+                                    ? '購入情報を復元しました！'
+                                    : '有効な購入情報が見つかりませんでした。',
+                              ),
+                            ),
+                          );
+                        },
                   child: const Text('復元する', style: TextStyle(fontSize: 13)),
                 ),
-                
+
                 // 右側：購入または閉じる
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     if (!isPrem) ...[
                       ElevatedButton(
-                        onPressed: () async {
-                          final messenger = ScaffoldMessenger.of(context);
-                          try {
-                            // Offeringsからパッケージを取得して購入を呼び出し
-                            final offerings = await Purchases.getOfferings();
-                            if (offerings.current != null && offerings.current!.availablePackages.isNotEmpty) {
-                              final package = offerings.current!.availablePackages.first;
-                              final purchaseResult = await Purchases.purchasePackage(package);
-                              final isEntitled = purchaseResult.customerInfo.entitlements.all[AppConfig.premiumEntitlementId]?.isActive ?? false;
-                              await _storageService.savePremium(isEntitled);
-                              
-                              if (!context.mounted) return;
-                              setDialogState(() {});
-                              setState(() {});
-                              _loadAdIfNeeded();
-
-                              messenger.showSnackBar(
-                                const SnackBar(content: Text('購入が完了しました！')),
-                              );
-                            } else {
-                              messenger.showSnackBar(
-                                const SnackBar(content: Text('購入可能なプランが見つかりませんでした。')),
-                              );
-                            }
-                          } catch (e) {
-                            debugPrint('Purchase failed: $e');
-                            messenger.showSnackBar(
-                              SnackBar(content: Text('購入手続きでエラーが発生しました: $e')),
-                            );
-                          }
-                        },
+                        onPressed: premium.isBusy || premium.product == null
+                            ? null
+                            : () async {
+                                final messenger = ScaffoldMessenger.of(context);
+                                await premium.buy();
+                                if (!mounted) return;
+                                _refreshAfterPurchase();
+                                if (premium.consumeUnlockedFlag()) {
+                                  messenger.showSnackBar(
+                                    const SnackBar(content: Text('購入が完了しました！')),
+                                  );
+                                }
+                              },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.amber,
                           foregroundColor: Colors.black87,
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         ),
-                        child: const Text('購入する (${AppConfig.premiumPriceLabel})', style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: premium.isBusy
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Text(
+                                '購入する (${premium.priceLabel})',
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
                       ),
                       const SizedBox(width: 8),
                     ],
                     OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () => Navigator.of(dialogContext).pop(),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       ),
@@ -262,6 +259,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
       },
     );
+  }
+
+  /// 購入・復元のあとに、広告や機能ロックの表示を更新します。
+  void _refreshAfterPurchase() {
+    setState(() {});
+    _loadAdIfNeeded();
   }
 
   Widget _buildFeatureComparisonRow(String feature, String freeVal, String premiumVal) {
@@ -587,11 +590,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: const EdgeInsets.all(16.0),
                     children: [
                       // 1. プレミアム契約セクション
-                      _buildSectionHeader('プランのご案内'),
+                      _buildSectionHeader('ココロプレミアム'),
                       _buildSettingTile(
                         icon: Icons.star_border,
-                        title: 'ココロプレミアム (月額 300円)',
-                        subtitle: isPremium ? '加入中 (プレミアム機能がすべて有効です)' : '未加入 (タップして詳細を確認)',
+                        title: 'ココロプレミアム (買い切り)',
+                        subtitle: isPremium ? '購入済み (すべての機能が使えます)' : '未購入 (タップして詳細を確認)',
                         trailing: isPremium 
                             ? const Icon(Icons.check_circle, color: Colors.green, size: 28)
                             : const Icon(Icons.star, color: Colors.amber, size: 28),
@@ -731,10 +734,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onTap: () => LegalScreen.open(context, LegalDocument.termsOfUse),
                       ),
                       _buildSettingTile(
-                        icon: Icons.autorenew,
-                        title: 'サブスクリプションについて',
-                        subtitle: '料金・自動更新・解約方法のご案内',
-                        onTap: () => LegalScreen.open(context, LegalDocument.subscriptionTerms),
+                        icon: Icons.shopping_bag_outlined,
+                        title: 'ココロプレミアムの購入について',
+                        subtitle: '料金・購入の復元・返金のご案内',
+                        onTap: () => LegalScreen.open(context, LegalDocument.purchaseTerms),
                       ),
                       _buildSettingTile(
                         icon: Icons.mail_outline,

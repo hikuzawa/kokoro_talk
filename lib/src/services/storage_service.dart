@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:purchases_flutter/purchases_flutter.dart';
 import '../models/card_model.dart';
 
 /// アプリ全体の永続化ストレージおよびデータベースの管理サービス。
@@ -85,17 +84,26 @@ class StorageService {
   }
 
   /// カスタムカードに紐づく画像ファイルを削除します（存在しない場合は何もしません）。
+  ///
+  /// 直前まで表示に使われていた画像はOS側が一時的にロックしていることがあるため、
+  /// 短い間隔で数回だけ再試行します。
+  /// 最終的に失敗しても孤立ファイルが残るだけで、アプリの動作には影響しません。
   Future<void> _deleteCardImage(String storedPath) async {
     if (!storedPath.startsWith('local:')) return;
-    try {
-      final resolved = resolveImagePath(storedPath);
-      if (resolved == null) return;
-      final file = File(resolved);
-      if (await file.exists()) {
+
+    final resolved = resolveImagePath(storedPath);
+    if (resolved == null) return;
+    final file = File(resolved);
+
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        if (!await file.exists()) return;
         await file.delete();
+        return;
+      } catch (e) {
+        debugPrint('Failed to delete card image (attempt ${attempt + 1}): $e');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
       }
-    } catch (e) {
-      debugPrint('Failed to delete card image: $e');
     }
   }
 
@@ -263,35 +271,16 @@ class StorageService {
     await box.put('dark_mode', isDark);
   }
 
-  /// プレミアムプランに加入しているか（デフォルト: false）
+  /// プレミアム（買い切り）を購入済みか（デフォルト: false）
   bool isPremium() {
     final box = Hive.box(_settingsBoxName);
     return box.get('is_premium', defaultValue: false) as bool;
   }
 
-  /// プレミアムプラン設定を保存します。
+  /// プレミアムの購入状態を保存します。
   Future<void> savePremium(bool isPremium) async {
     final box = Hive.box(_settingsBoxName);
     await box.put('is_premium', isPremium);
-  }
-
-  /// オンライン上の最新のサブスクリプション購読状態を非同期に問い合わせ、ローカルキャッシュを更新します。
-  Future<bool> updatePremiumStatusFromNetwork() async {
-    try {
-      final isTest = Platform.environment.containsKey('FLUTTER_TEST');
-      if (isTest) return isPremium();
-
-      final customerInfo = await Purchases.getCustomerInfo();
-      // "premium_entitlement" は RevenueCat コンソールで設定する Entitlement ID です。
-      final isEntitled = customerInfo.entitlements.all['premium_entitlement']?.isActive ?? false;
-      
-      await savePremium(isEntitled);
-      debugPrint('Sync subscription status from RevenueCat: $isEntitled');
-      return isEntitled;
-    } catch (e) {
-      debugPrint('Failed to update premium status from network: $e');
-      return isPremium(); // 失敗時は現在のローカルキャッシュの値を維持
-    }
   }
 
   /// 自動読み上げが有効か（デフォルト: true）
