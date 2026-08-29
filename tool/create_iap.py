@@ -212,7 +212,7 @@ def create_iap(client: AscClient, app_id: str) -> dict[str, Any]:
 
 
 def ensure_localization(client: AscClient, iap_id: str) -> None:
-    existing = client.get_all(f'/v1/inAppPurchases/{iap_id}/inAppPurchaseLocalizations')
+    existing = client.get_all(f'/v2/inAppPurchases/{iap_id}/inAppPurchaseLocalizations')
     for item in existing:
         if item.get('attributes', {}).get('locale') == DISPLAY_LOCALE:
             client.request(
@@ -276,7 +276,7 @@ def find_price_point(client: AscClient, iap_id: str) -> dict[str, Any]:
 
 def has_review_screenshot(client: AscClient, iap_id: str) -> bool:
     try:
-        payload = client.request('GET', f'/v1/inAppPurchases/{iap_id}/appStoreReviewScreenshot')
+        payload = client.request('GET', f'/v2/inAppPurchases/{iap_id}/appStoreReviewScreenshot')
     except AscError:
         return False
     data = payload.get('data')
@@ -353,7 +353,7 @@ def upload_review_screenshot(client: AscClient, iap_id: str) -> None:
 
 def has_price_schedule(client: AscClient, iap_id: str) -> bool:
     try:
-        payload = client.request('GET', f'/v1/inAppPurchases/{iap_id}/iapPriceSchedule')
+        payload = client.request('GET', f'/v2/inAppPurchases/{iap_id}/iapPriceSchedule')
     except AscError:
         return False
     return bool(payload.get('data'))
