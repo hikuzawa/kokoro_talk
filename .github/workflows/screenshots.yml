@@ -19,6 +19,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # ランナーの空き容量が足りず、システムイメージの展開に失敗するため
+      # 使わない大きなものを先に削除する
+      - name: Free disk space
+        run: |
+          echo "--- 削除前 ---"; df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost                       /usr/share/swift /opt/hostedtoolcache/CodeQL                       /usr/local/lib/node_modules || true
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          sudo apt-get clean
+          echo "--- 削除後 ---"; df -h /
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:

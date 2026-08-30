@@ -40,12 +40,11 @@
   // cirruslabs のイメージは root で動く前提のため合わせる
   "remoteUser": "root",
 
-  // App Store Connect の操作に使う値。Codespaces のシークレットから渡す。
-  // GitHub > Settings > Codespaces > Repository secrets で登録すると入ってくる。
+  // シークレットは 1Password で一元管理する。
+  // Codespaces のシークレットに登録するのは、この1個のトークンだけ。
+  // 個別の値は tool/with_secrets.sh 経由で 1Password から取り出す。
   "remoteEnv": {
-    "APP_STORE_CONNECT_API_KEY_ID": "${localEnv:APP_STORE_CONNECT_API_KEY_ID}",
-    "APP_STORE_CONNECT_API_KEY_ISSUER": "${localEnv:APP_STORE_CONNECT_API_KEY_ISSUER}",
-    "APP_STORE_CONNECT_API_KEY_CONTENT": "${localEnv:APP_STORE_CONNECT_API_KEY_CONTENT}"
+    "OP_SERVICE_ACCOUNT_TOKEN": "${localEnv:OP_SERVICE_ACCOUNT_TOKEN}"
   },
 
   // 8GB だと flutter build で足りないことがあるため、余裕を持たせる
