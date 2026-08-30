@@ -133,33 +133,93 @@ GitHub Codespaces 用の `.devcontainer/` も残っているが未使用。別�
 | 対象 | 理由 |
 |---|---|
 | `Capture Screenshots` ワークフロー | Actions の請求上限でジョブが起動しなかった。設定の問題ではない |
-| **クラウド環境での Flutter 導入** | 手元が Windows のため、Linux での取得を試せていない |
-| **`/flutter-dev` スキルがクラウドで使えるか** | `.claude/settings.json` に宣言済み。private マーケットプレイスをクラウドから引けるかが未確認 |
 | Codespaces の初回起動 | 未使用のため未確認 |
 
-### 最初のクラウドセッションでやること
+### クラウド環境での Flutter 導入・`/flutter-dev`（2026-08-30 検証済み）
 
-上の2つ（**太字**）は、クラウドを開いた時点で分かります。
+**結論: 自動では準備されない。手動での一手間が要る。**
 
-1. 起動ログの `[session-start] 完了（NN 秒）` を控える
-   （他プロジェクトでは 69〜79 秒）
-2. `/flutter-dev` と打って補完に出るか見る
-   - 出る → 各プロジェクトの初回セットアップをクラウドでは省ける
-3. **出なかった場合は、そこで止めずに `claude plugin list` を実行する**
+**1. `session-start.sh` はセッション開始時に自動実行されるが、Flutter を導入しない**
 
-```bash
-claude plugin list
+診断ログ（`hook_spawn_completed`）を見ると、SessionStart フックは起動直後
+（セッション開始から約1秒後）に **35ms・exit 0** で終わっている。
+Flutter SDK の初回取得は数十秒〜数分かかるため、この35msはスクリプト冒頭の
+`[ -z "${CLAUDE_CODE_REMOTE:-}" ] && exit 0` を通っている時間そのもの。
+つまり **フック実行の時点ではまだ `CLAUDE_CODE_REMOTE` が見えておらず、
+「手元環境」判定で即終了している**（対話シェルで後から見ると
+`CLAUDE_CODE_REMOTE=true` は立っているが、フックが走る非常に早いタイミングでは
+まだ反映されていない模様）。
+
+このため `~/.flutter-sdk` は存在せず、`flutter --version` は
+`command not found` になっていた。**手動で `bash .claude/hooks/session-start.sh`
+を再実行したら正常に完了**（`[session-start] 完了（88 秒）`。比較対象の
+69〜79秒よりやや長いが、初回のSDK取得としては同程度）。以降は
+`flutter --version` も通る（Flutter 3.47.2 stable）。
+
+途中 `Woah! You appear to be trying to run flutter as root.` という警告と、
+`ERROR: Cannot uninstall PyJWT 2.7.0, RECORD file not found` が出て
+`[session-start] !! jwt を読み込めません。tool/*.py は動きません。`
+になったが、これは元々 STATUS.md にある「クラウドから `tool/*.py` は実行できない」
+（`api.appstoreconnect.apple.com` が塞がれている）と同じ既知の制約の一部で、
+Flutter 導入自体は成功している。
+
+**2. `/flutter-dev` というスキー入力補完は存在しない。想定が誤り**
+
+`flutter-dev` プラグインの中身を見ると `commands/` は無く `skills/` だけ
+（`ios-testflight-setup` / `store-submission-check` / `cloud-dev-setup` /
+`flutter-release-check` の4スキル）。つまりこれは **手で `/flutter-dev` と
+打って呼び出すものではなく、Claude が文脈から自動判断して使うスキル群**。
+「`/flutter-dev` が補完に出るか」で確認するという最初の想定自体がずれていた。
+確認するなら `claude plugin list` で `flutter-dev@hikuzawa-skills` が
+`enabled` になっているかを見るのが正しい。
+
+**3. `claude plugin list` は「無い」判定だった。原因は GH_TOKEN のスコープではなく、
+リポジトリがセッションのアクセス範囲に入っていなかったこと**
+
+セッション開始時点では `claude plugin marketplace list` が
+`No marketplaces configured` で、`.claude/settings.json` の
+`extraKnownMarketplaces` / `enabledPlugins` の宣言は**自動では反映されない**
+（診断ログの `plugins_sync_no_changes`, `had_manifest:false` からも、
+プロジェクト宣言からの自動同期は無いことが分かる）。
+
+手動で `claude plugin marketplace add hikuzawa/claude-skills` を打つと
+
+```
+Failed to add marketplace: Failed to clone marketplace repository:
+HTTPS authentication failed. ... could not read Username for
+'https://github.com': terminal prompts disabled
 ```
 
-| `flutter-dev@hikuzawa-skills` が | 原因 |
-|---|---|
-| ある | 読み込みの問題 |
-| 無い | 取得の問題。`GH_TOKEN` に `hikuzawa/claude-skills` の Contents: Read が要る |
+で失敗した。`GH_TOKEN` 自体は環境にあるが（値は `proxy-injected`）、
+このリポジトリはこのセッションの GitHub アクセス範囲（`hikuzawa/kokoro_talk`
+のみ）に入っておらず、素の `git clone` では認可プロキシを通せない。
 
-**スコープが足りないとエラーは出ず、スキルが出てこないだけ**になる。
-作業対象のリポジトリだけにトークンを絞っているとこうなる。
+`hikuzawa/claude-skills` をセッションのリポジトリスコープに明示的に追加
+（Claude Code Remote の `add_repo` 相当の操作）した**後**に同じコマンドを
+打ち直すと成功した：
 
-3つともフックのログと合わせて報告する。
+```
+√ Successfully added marketplace: hikuzawa-skills (declared in user settings)
+```
+
+続けて `claude plugin install flutter-dev@hikuzawa-skills` も成功し、
+`claude plugin list` で `enabled` と表示されるようになった。
+
+**つまり STATUS.md が想定していた「`GH_TOKEN` に Contents: Read が足りない」
+という原因ではなく、「このクラウドセッションはあらかじめスコープに入っている
+リポジトリしか git 認証できない」という、より根本的な制約だった。**
+`hikuzawa/claude-skills` を毎回このスコープに含める設定がない限り、
+新しいクラウドセッションを開くたびに同じ手順（リポジトリをスコープに追加 →
+`marketplace add` → `plugin install`）が要る。`/flutter-dev` 経由での
+「各プロジェクトの初回セットアップの省略」は、現状のセッション種別では
+自動化しきれていない。
+
+**次にやるなら**: 新しいクラウドセッションを開始するたび毎回
+「1) `bash .claude/hooks/session-start.sh` を明示的に一度叩く、
+2) `claude-skills` リポジトリをセッションスコープに追加してから
+`marketplace add` → `plugin install` する」を session-start.sh 側の手順書
+（このファイルか `docs/7_cloud_dev.md`）に明記しておくと、次のセッションで
+迷わずに済む。
 
 Actions の請求上限は **Settings > Billing & plans** で確認する。
 macOS ランナーは消費が10倍なので、iOSビルドの回しすぎに注意。
