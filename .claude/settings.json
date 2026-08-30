@@ -1,4 +1,16 @@
 {
+  "extraKnownMarketplaces": {
+    "hikuzawa-skills": {
+      "source": {
+        "source": "github",
+        "repo": "hikuzawa/claude-skills"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": [
+    "flutter-dev@hikuzawa-skills"
+  ],
   "hooks": {
     "SessionStart": [
       {
