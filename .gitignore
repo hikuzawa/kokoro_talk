@@ -49,6 +49,9 @@ global_secrets.env
 *.env
 *.json-key
 google-play-api-key.json
+
+# 1Password の参照のみを書いたファイル。秘密の値は含まないため追跡する
+!.devcontainer/secret-refs.env
 google-services.json
 GoogleService-Info.plist
 

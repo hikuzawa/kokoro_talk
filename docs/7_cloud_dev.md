@@ -107,7 +107,7 @@ Flutter は画面全体を1つの描画面として扱うため、`uiautomator` 
 | | `issuer_id` | Issuer ID |
 | | `private_key` | `.p8` ファイルの中身 |
 
-参照先は [`.devcontainer/secrets.env`](../.devcontainer/secrets.env) に書いてあります
+参照先は [`.devcontainer/secret-refs.env`](../.devcontainer/secret-refs.env) に書いてあります
 （値そのものは入っていません）。別の名前にしたい場合はこのファイルを書き換えてください。
 
 ### 3-2. サービスアカウントの作成
@@ -166,7 +166,7 @@ Python のパッケージは `.venv` に入れます（システム側を汚さ�
 |---|---|---|
 | `devcontainer.json` の `name` | `kokoro_talk (Flutter)` | プロジェクト名に |
 | `devcontainer.json` の `mounts` のボリューム名 | `kokoro-talk-pub-cache` | **プロジェクトごとに固有の名前に。同じ名前だとキャッシュを共有してしまいます** |
-| `.devcontainer/secrets.env` の `op://` 参照 | `kokoro_talk ASC API Key` | プロジェクト名を含む別アイテムに |
+| `.devcontainer/secret-refs.env` の `op://` 参照 | `kokoro_talk ASC API Key` | プロジェクト名を含む別アイテムに |
 | `setup.sh` 内のリポジトリ名 | `hikuzawa/kokoro_talk` | 対象リポジトリに |
 
 **共有してよいもの**

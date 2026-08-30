@@ -5,7 +5,7 @@
 #   tool/with_secrets.sh python tool/check_storefront.py
 #   tool/with_secrets.sh bash -c 'echo $APP_STORE_CONNECT_API_KEY_ID'
 #
-# 参照先は .devcontainer/secrets.env に書いてあります（値は入っていません）。
+# 参照先は .devcontainer/secret-refs.env に書いてあります（値は入っていません）。
 #
 # 認証:
 #   - Codespace など画面が無い環境では、サービスアカウントのトークンを
@@ -13,7 +13,7 @@
 #   - ローカルの端末では `op signin` でも動きます。
 set -euo pipefail
 
-ENV_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.devcontainer/secrets.env"
+ENV_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.devcontainer/secret-refs.env"
 
 if [ $# -eq 0 ]; then
   echo "実行するコマンドを指定してください。" >&2

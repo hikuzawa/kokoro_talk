@@ -47,10 +47,13 @@
     "OP_SERVICE_ACCOUNT_TOKEN": "${localEnv:OP_SERVICE_ACCOUNT_TOKEN}"
   },
 
-  // 8GB だと flutter build で足りないことがあるため、余裕を持たせる
+  // ここは「最低条件」。作成時にこれ以上のマシンを選ぶこともできます。
+  // 小さめを既定にしてあるのは、利用枠の消費を抑えるためです。
+  // Gradle でのビルド（flutter build apk）を頻繁に行うなら
+  // 作成時に 4コア以上を選んでください。
   "hostRequirements": {
-    "cpus": 4,
-    "memory": "16gb",
+    "cpus": 2,
+    "memory": "8gb",
     "storage": "32gb"
   }
 }

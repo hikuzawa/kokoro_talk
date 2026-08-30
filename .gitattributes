@@ -1,0 +1,36 @@
+# Windows と Linux(Codespaces) を行き来するため、リポジトリ内の改行は LF に統一する。
+# これが無いと CRLF が混ざり、差分が読みにくくなる。
+* text=auto eol=lf
+
+# シェルスクリプトは LF でないと Linux で動かない
+*.sh text eol=lf
+*.bash text eol=lf
+
+# Windows 用のバッチだけは CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# バイナリは変換しない
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.jar binary
+*.apk binary
+*.aab binary
+*.ipa binary
+*.jks binary
+*.keystore binary
+*.p8 binary
+*.p12 binary
+*.mobileprovision binary
+
+# 生成物は差分表示から外す（レビュー時のノイズを減らす）
+pubspec.lock -diff
+*.g.dart linguist-generated=true
