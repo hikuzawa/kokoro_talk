@@ -10,6 +10,12 @@
     adb shell wm size 1320x2868
     adb shell wm density 480
     adb exec-out screencap -p > store_assets/raw/board.png
+
+    # iPad は縦横比が違うため別途撮影する（2048x2732 @2x）
+    adb shell wm size 2048x2732
+    adb shell wm density 320
+    adb exec-out screencap -p > store_assets/raw_ipad/board.png
+
     # 撮り終えたら元に戻す
     adb shell wm size reset && adb shell wm density reset
 
@@ -28,12 +34,17 @@ except ImportError:
     sys.exit('Pillow が必要です:  pip install pillow')
 
 ROOT = Path(__file__).resolve().parent
-RAW_DIR = ROOT / 'raw'
 
-# App Store Connect が要求するスクリーンショットのサイズ
-TARGETS: dict[str, tuple[int, int]] = {
-    '6.9-inch': (1320, 2868),  # iPhone 16 Pro Max など
-    '6.5-inch': (1242, 2688),  # iPhone 11 Pro Max など
+# 撮影元（左）と、そこから生成するサイズ（右）
+# iPhone と iPad は縦横比が違うため、それぞれ別に撮影したものを使う。
+SOURCES: dict[str, dict[str, tuple[int, int]]] = {
+    'raw': {
+        '6.9-inch': (1320, 2868),  # iPhone 16 Pro Max など
+        '6.5-inch': (1242, 2688),  # iPhone 11 Pro Max など
+    },
+    'raw_ipad': {
+        'ipad-13inch': (2048, 2732),  # iPad Pro 12.9/13インチ
+    },
 }
 
 # 提出時の並び順（この順にファイル名を付け替えます）
@@ -49,28 +60,31 @@ ORDER = [
 
 
 def main() -> int:
-    if not RAW_DIR.is_dir():
-        sys.exit(f'{RAW_DIR} がありません。撮影した画像を置いてください。')
+    for raw_name, targets in SOURCES.items():
+        raw_dir = ROOT / raw_name
+        if not raw_dir.is_dir():
+            print(f'{raw_dir} がありません。スキップします。')
+            continue
 
-    sources = {p.stem: p for p in RAW_DIR.glob('*.png')}
-    missing = [name for name in ORDER if name not in sources]
-    if missing:
-        print(f'注意: 未撮影の画面があります -> {", ".join(missing)}')
+        sources = {p.stem: p for p in raw_dir.glob('*.png')}
+        missing = [name for name in ORDER if name not in sources]
+        if missing:
+            print(f'注意: {raw_name} に未撮影の画面があります -> {", ".join(missing)}')
 
-    names = [n for n in ORDER if n in sources]
-    names += sorted(n for n in sources if n not in ORDER)
+        names = [n for n in ORDER if n in sources]
+        names += sorted(n for n in sources if n not in ORDER)
 
-    for label, size in TARGETS.items():
-        out_dir = ROOT / label
-        out_dir.mkdir(parents=True, exist_ok=True)
+        for label, size in targets.items():
+            out_dir = ROOT / label
+            out_dir.mkdir(parents=True, exist_ok=True)
 
-        for index, name in enumerate(names, start=1):
-            image = Image.open(sources[name]).convert('RGB')
-            if image.size != size:
-                image = image.resize(size, Image.LANCZOS)
-            out_path = out_dir / f'{index:02d}_{name}.png'
-            image.save(out_path, 'PNG')
-            print(f'{label}/{out_path.name}  {image.size}')
+            for index, name in enumerate(names, start=1):
+                image = Image.open(sources[name]).convert('RGB')
+                if image.size != size:
+                    image = image.resize(size, Image.LANCZOS)
+                out_path = out_dir / f'{index:02d}_{name}.png'
+                image.save(out_path, 'PNG')
+                print(f'{label}/{out_path.name}  {image.size}')
 
     return 0
 

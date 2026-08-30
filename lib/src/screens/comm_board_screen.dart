@@ -345,22 +345,37 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
 
     final catColor = AuraTheme.categoryColor(category);
 
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2, // タップしやすい大きなサイズにするため2列に
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-        childAspectRatio: 1.05,
-      ),
-      itemCount: cards.length,
-      itemBuilder: (context, index) {
-        final card = cards[index];
-        return _TactileCard(
-          card: card,
-          categoryColor: catColor,
-          imageWidget: _buildCardImage(card, size: 80),
-          onTap: () => _onCardTap(card),
+    // 画面幅に応じて列数を変える。
+    // スマホは2列のままタップしやすさを優先し、タブレットでは列を増やして
+    // 1枚が間延びしないようにする（iPadでは2列だと余白だらけになるため）。
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const spacing = 16.0;
+        final width = constraints.maxWidth;
+        final columns = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
+
+        // カード1枚の実寸から絵文字・画像のサイズを決める（固定値だと大画面で小さすぎる）
+        final cellWidth = (width - spacing * (columns + 1)) / columns;
+        final imageSize = (cellWidth * 0.52).clamp(56.0, 200.0);
+
+        return GridView.builder(
+          padding: const EdgeInsets.all(spacing),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: spacing,
+            childAspectRatio: 1.05,
+          ),
+          itemCount: cards.length,
+          itemBuilder: (context, index) {
+            final card = cards[index];
+            return _TactileCard(
+              card: card,
+              categoryColor: catColor,
+              imageWidget: _buildCardImage(card, size: imageSize),
+              onTap: () => _onCardTap(card),
+            );
+          },
         );
       },
     );

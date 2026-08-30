@@ -97,6 +97,8 @@ LIMITS = {
 SCREENSHOT_SETS = {
     'APP_IPHONE_67': 'store_assets/6.9-inch',
     'APP_IPHONE_65': 'store_assets/6.5-inch',
+    # universal app のため iPad の登録も必須
+    'APP_IPAD_PRO_3GEN_129': 'store_assets/ipad-13inch',
 }
 
 
