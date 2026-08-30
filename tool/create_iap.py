@@ -268,6 +268,38 @@ def describe_price_schedule(client: AscClient, iap_id: str) -> None:
         log(f'  価格の明細を取得できませんでした: {exc}')
 
 
+def describe_availability(client: AscClient, iap_id: str) -> None:
+    """商品が販売可能な地域を確認します（日本が含まれているか）。"""
+    try:
+        payload = client.request(
+            'GET', f'/v2/inAppPurchases/{iap_id}/inAppPurchaseAvailability'
+        )
+    except AscError as exc:
+        log(f'  販売地域を取得できませんでした: {exc}')
+        return
+
+    data = payload.get('data')
+    if not data:
+        log('  販売地域が未設定です。')
+        return
+
+    attrs = data.get('attributes', {})
+    log(f"  新しい地域でも販売する: {attrs.get('availableInNewTerritories')}")
+
+    try:
+        territories = client.get_all(
+            f"/v1/inAppPurchaseAvailabilities/{data['id']}/availableTerritories",
+            {'limit': 200},
+        )
+        codes = [t.get('id') for t in territories]
+        log(f'  販売可能な地域: {len(codes)}件')
+        log(f"  日本(JPN)を含む: {'はい' if 'JPN' in codes else 'いいえ'}")
+        if codes and len(codes) <= 10:
+            log(f'  内訳: {codes}')
+    except AscError as exc:
+        log(f'  地域一覧を取得できませんでした: {exc}')
+
+
 def has_price_schedule(client: AscClient, iap_id: str) -> bool:
     try:
         payload = client.request('GET', f'/v2/inAppPurchases/{iap_id}/iapPriceSchedule')
@@ -345,6 +377,8 @@ def main() -> int:
             log(f'[dry-run] 価格設定: {"あり" if priced else "なし"}')
             if priced:
                 describe_price_schedule(client, iap_id)
+            log('[dry-run] 販売地域')
+            describe_availability(client, iap_id)
             log(f'[dry-run] 審査用スクリーンショット: {"あり" if shot else "なし"}'
                 f' (state={review_screenshot_state(client, iap_id)})')
 
