@@ -99,6 +99,8 @@ flutter build appbundle --release
 | [tool/create_profile.py](tool/create_profile.py) | App Store 配布用プロビジョニングプロファイルの作成 |
 | [tool/check_signing.py](tool/check_signing.py) | App ID・証明書・プロファイルの確認（読み取りのみ） |
 | [store_assets/build_screenshots.py](store_assets/build_screenshots.py) | 撮影したスクリーンショットをストア提出サイズへ変換 |
+| [tool/capture_screenshots.sh](tool/capture_screenshots.sh) | エミュレータを操作してスクリーンショットを撮影 |
+| [tool/with_secrets.sh](tool/with_secrets.sh) | 1Password からシークレットを読み込んで実行 |
 
 ## ドキュメント
 
