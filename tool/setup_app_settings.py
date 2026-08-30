@@ -56,7 +56,6 @@ AGE_RATING = {
     'violenceRealisticProlongedGraphicOrSadistic': 'NONE',
     'gambling': False,
     'unrestrictedWebAccess': False,
-    'seventeenPlus': False,
 }
 
 
