@@ -40,11 +40,16 @@ SECONDARY_CATEGORY = 'MEDICAL'
 # 第三者のコンテンツを含まない（絵文字とユーザー自身の写真のみ）
 CONTENT_RIGHTS = 'DOES_NOT_USE_THIRD_PARTY_CONTENT'
 
-# 年齢制限の申告。すべて該当なしで 4+ になる。
+# 年齢制限の申告。
+# 頻度を答える項目は NONE、はい/いいえの項目は False を基本とする。
+# 唯一 parentalControls だけは True（保護者確認を実装しているため）。
 AGE_RATING = {
+    # 頻度で答える項目
     'alcoholTobaccoOrDrugUseOrReferences': 'NONE',
     'contests': 'NONE',
     'gamblingSimulated': 'NONE',
+    'gunsOrOtherWeapons': 'NONE',
+    'healthOrWellnessTopics': 'NONE',
     'horrorOrFearThemes': 'NONE',
     'matureOrSuggestiveThemes': 'NONE',
     'medicalOrTreatmentInformation': 'NONE',
@@ -54,8 +59,16 @@ AGE_RATING = {
     'violenceCartoonOrFantasy': 'NONE',
     'violenceRealistic': 'NONE',
     'violenceRealisticProlongedGraphicOrSadistic': 'NONE',
+    # はい / いいえ で答える項目
+    'advertising': False,          # 広告は一切入れていない
+    'ageAssurance': False,
     'gambling': False,
-    'unrestrictedWebAccess': False,
+    'lootBox': False,
+    'messagingAndChat': False,     # 利用者どうしのやり取りは無い
+    'parentalControls': True,      # 設定の手前に保護者確認がある
+    'socialMedia': False,
+    'unrestrictedWebAccess': False,  # アプリ内ブラウザは無い
+    'userGeneratedContent': False,   # 作ったカードは端末内のみで共有されない
 }
 
 
