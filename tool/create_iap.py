@@ -237,6 +237,37 @@ def upload_review_screenshot(client: AscClient, iap_id: str) -> None:
     )
 
 
+def describe_price_schedule(client: AscClient, iap_id: str) -> None:
+    """設定されている価格を地域つきで表示します（通貨表記の切り分け用）。"""
+    try:
+        payload = client.request(
+            'GET',
+            f'/v2/inAppPurchases/{iap_id}/iapPriceSchedule',
+            params={'include': 'baseTerritory,manualPrices'},
+        )
+    except AscError as exc:
+        log(f'  価格スケジュールを取得できませんでした: {exc}')
+        return
+
+    included = payload.get('included', [])
+    for item in included:
+        if item.get('type') == 'territories':
+            log(f"  基準地域: {item.get('id')}")
+
+    schedule_id = (payload.get('data') or {}).get('id')
+    if not schedule_id:
+        return
+
+    try:
+        prices = client.get_all(
+            f'/v1/inAppPurchasePriceSchedules/{schedule_id}/manualPrices',
+            {'include': 'inAppPurchasePricePoint,territory', 'limit': 200},
+        )
+        log(f'  手動設定された価格: {len(prices)}件')
+    except AscError as exc:
+        log(f'  価格の明細を取得できませんでした: {exc}')
+
+
 def has_price_schedule(client: AscClient, iap_id: str) -> bool:
     try:
         payload = client.request('GET', f'/v2/inAppPurchases/{iap_id}/iapPriceSchedule')
@@ -312,6 +343,8 @@ def main() -> int:
             priced = has_price_schedule(client, iap_id)
             shot = has_review_screenshot(client, iap_id)
             log(f'[dry-run] 価格設定: {"あり" if priced else "なし"}')
+            if priced:
+                describe_price_schedule(client, iap_id)
             log(f'[dry-run] 審査用スクリーンショット: {"あり" if shot else "なし"}'
                 f' (state={review_screenshot_state(client, iap_id)})')
 
