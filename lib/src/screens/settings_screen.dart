@@ -102,11 +102,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     if (!isPrem && premium.product != null && !premium.isJapaneseYen) ...[
                       const SizedBox(height: 12),
-                      const Text(
-                        '※ 価格が日本円で表示されていない場合は、端末にサインインしている '
-                        'Apple ID の国・地域が日本以外になっています。'
-                        '「設定 > ご自身の名前 > メディアと購入」からご確認ください。',
-                        style: TextStyle(fontSize: 11, color: Colors.orange, height: 1.5),
+                      Text(
+                        '※ ストアから ${premium.currencyCode} で価格が返っています。\n'
+                        'このアプリの表示言語は日本語で固定されているため、'
+                        '画面が日本語でも購入通貨とは無関係です。'
+                        '通貨はサインイン中の Apple ID の国・地域で決まります。\n'
+                        '「設定 > ご自身の名前 > メディアと購入 > アカウントを表示」から'
+                        '国または地域をご確認ください。',
+                        style: const TextStyle(fontSize: 11, color: Colors.orange, height: 1.5),
                       ),
                     ],
                     if (premium.errorMessage != null && !isPrem) ...[

@@ -96,6 +96,9 @@ class PremiumController extends ChangeNotifier {
   /// 表示中の価格が日本円かどうか（案内文の出し分けに使用）。
   bool get isJapaneseYen => _product?.currencyCode.toUpperCase() == 'JPY';
 
+  /// ストアが返した通貨コード（例: JPY, USD）。原因の切り分け用に画面へ出します。
+  String? get currencyCode => _product?.currencyCode.toUpperCase();
+
   /// ストアの購読を開始し、商品情報を取得します。
   Future<void> init() async {
     // テスト実行時や非対応プラットフォームではストアに接続しません。
