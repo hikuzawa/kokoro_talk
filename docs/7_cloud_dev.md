@@ -34,7 +34,17 @@
 
 Flutter は初回に Dart SDK を `storage.googleapis.com` から取得しますが、
 **この宛先は既定の許可リストに入っている**ため、そのまま通ります。
-万一ミラーが要る場合は `FLUTTER_STORAGE_BASE_URL` を設定してください。
+
+ここで失敗した場合は、**まずもう一度実行してください。**
+
+```bash
+bash .claude/hooks/session-start.sh
+```
+
+取得先の一時的な不調であることがほとんどです。取得済みの SDK は
+再利用するので、やり直しても時間はかかりません。
+繰り返し失敗するときだけ `FLUTTER_STORAGE_BASE_URL` でミラーを指定します
+（最後の手段）。ネットワークの許可設定が原因である可能性は低いです。
 
 手元の Windows では、このフックは何もせずに終了します
 （`CLAUDE_CODE_REMOTE` が無いため）。
@@ -183,7 +193,31 @@ tool/with_secrets.sh python tool/check_storefront.py
 
 ---
 
-## 6. クラウドから状況を確認する
+## 6. 最初のクラウドセッションで確認すること
+
+まだ一度もクラウドから開いていないため、次の2点が未確認です。
+
+**1. フックが通るか**
+
+起動ログに所要時間まで出ます。他プロジェクトでは 69〜79 秒でした。
+
+```text
+[session-start] 完了（NN 秒）
+```
+
+**2. `/flutter-dev` で始まるスキルが補完に出るか**
+
+`hikuzawa/claude-skills`（private）をクラウドから取得できるかによります。
+
+- 出る → 各プロジェクトの初回セットアップをクラウドでは省ける
+- 出ない → このフックにプラグインの導入を足す必要がある
+
+このリポジトリ側には参照を持っていません（`.claude/settings.json` は
+フックの登録のみ）。ユーザー側の設定を引き継げるかどうかの確認です。
+
+---
+
+## 7. クラウドから状況を確認する
 
 ```bash
 flutter analyze
@@ -202,7 +236,7 @@ gh run view <run-id> --repo hikuzawa/kokoro_talk --log-failed
 
 ---
 
-## 7. 費用について
+## 8. 費用について
 
 Claude Code のクラウド環境は GitHub の枠を使いません。
 ただし **GitHub Actions** は別で、以下を消費します。

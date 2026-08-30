@@ -132,9 +132,22 @@ GitHub Codespaces 用の `.devcontainer/` も残っているが未使用。別�
 
 | 対象 | 理由 |
 |---|---|
-| `Capture Screenshots` ワークフロー | Actions の請求上限でジョブが起動しなかった |
-| **クラウド環境での Flutter 導入** | 手元が Windows のため、Linux での取得を試せていない。**最初のクラウドセッションで確認する** |
+| `Capture Screenshots` ワークフロー | Actions の請求上限でジョブが起動しなかった。設定の問題ではない |
+| **クラウド環境での Flutter 導入** | 手元が Windows のため、Linux での取得を試せていない |
+| **`/flutter-dev` スキルがクラウドで使えるか** | `hikuzawa/claude-skills`（private）をクラウドから取得できるか未確認 |
 | Codespaces の初回起動 | 未使用のため未確認 |
+
+### 最初のクラウドセッションでやること
+
+上の2つ（**太字**）は、クラウドを開いた時点で分かります。
+
+1. 起動ログの `[session-start] 完了（NN 秒）` を控える
+   （他プロジェクトでは 69〜79 秒）
+2. `/flutter-dev` と打って補完に出るか見る
+   - 出る → 各プロジェクトの初回セットアップをクラウドでは省ける
+   - 出ない → `.claude/hooks/session-start.sh` にプラグインの導入を足す
+
+どちらもフックのログと合わせて報告する。
 
 Actions の請求上限は **Settings > Billing & plans** で確認する。
 macOS ランナーは消費が10倍なので、iOSビルドの回しすぎに注意。

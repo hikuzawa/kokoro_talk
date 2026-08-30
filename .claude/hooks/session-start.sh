@@ -106,15 +106,24 @@ fi
 # 初回は Dart SDK のダウンロードが走る。ここで失敗しても
 # 黙って先へ進むと、次の pub get が分かりにくい形で落ちるため、
 # エラーを握り潰さずそのまま出す。
+#
+# 取得元は既定で許可されているので、失敗の多くは一時的なもの。
+# 案内は「まず再実行」を先に置く。ミラー指定は最後の手段。
 if ! VERSION_OUTPUT="$(flutter --version 2>&1)"; then
   echo "[session-start] !! flutter の初期化に失敗しました。"
   echo "$VERSION_OUTPUT" | tail -15
   echo ""
-  echo "[session-start] 確認する点:"
-  echo "  Flutter は初回に Dart SDK を storage.googleapis.com から取得します。"
-  echo "  この宛先は既定で許可されているため、通常はここで止まりません。"
-  echo "  それでも取得できない場合は、ミラーを指定できます:"
-  echo "    export FLUTTER_STORAGE_BASE_URL=<ミラーのURL>"
+  echo "[session-start] 対処:"
+  echo "  1. まず、もう一度実行してください。"
+  echo "       bash .claude/hooks/session-start.sh"
+  echo "     取得先の一時的な不調であることがほとんどです。"
+  echo "     取得済みの SDK は再利用するので、やり直しても遅くなりません。"
+  echo ""
+  echo "  2. 繰り返し失敗する場合のみ、ミラーを指定してください（最後の手段）:"
+  echo "       export FLUTTER_STORAGE_BASE_URL=<ミラーのURL>"
+  echo ""
+  echo "  Dart SDK の取得元 storage.googleapis.com は既定で許可されています。"
+  echo "  そのため、ネットワークの許可設定が原因である可能性は低いです。"
   exit 1
 fi
 echo "[session-start] $(echo "$VERSION_OUTPUT" | head -1)"
