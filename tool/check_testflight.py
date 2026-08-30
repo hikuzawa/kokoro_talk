@@ -97,6 +97,35 @@ def main() -> int:
                 f"最新ビルド割当={'あり' if has_build else 'なし'}"
             )
 
+        # 内部テスターに指定できるのは App Store Connect のユーザーだけなので、
+        # 候補となるメールアドレスを一覧しておく。
+        log('\n=== App Store Connect のユーザー（内部テスター候補） ===')
+        try:
+            for user in client.get_all('/v1/users', {'limit': 200}):
+                u = user.get('attributes', {})
+                roles = ','.join(u.get('roles') or [])
+                log(
+                    f"  {u.get('username')}  "
+                    f"{u.get('firstName')} {u.get('lastName')}  役割={roles}"
+                )
+        except AscError as exc:
+            log(f'  取得できませんでした: {exc}')
+
+        # Sandboxテスターが居ないと実機で購入テストができない
+        log('\n=== Sandbox テスター（購入テスト用） ===')
+        try:
+            sandbox = client.get_all('/v2/sandboxTesters', {'limit': 200})
+            if not sandbox:
+                log('  0人です。このままでは実機での購入テストができません。')
+                log('  App Store Connect > ユーザーとアクセス > Sandbox > テスター で作成し、')
+                log('  地域を「日本」にしてください（米国のままだとドル表記になります）。')
+            for tester in sandbox:
+                t = tester.get('attributes', {})
+                log(f"  {t.get('firstName')} {t.get('lastName')}  地域={t.get('territory')}")
+        except AscError as exc:
+            log(f'  取得できませんでした: {exc}')
+
+
         log('\n--- まとめ ---')
         assigned_testers = sum(
             len(client.get_all(f"/v1/betaGroups/{g['id']}/betaTesters")) for g in assigned
