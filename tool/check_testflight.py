@@ -74,32 +74,41 @@ def main() -> int:
         except AscError as exc:
             log(f'  ベータ情報を取得できませんでした: {exc}')
 
-        groups = client.get_all(f'/v1/builds/{build_id}/betaGroups')
-        log(f'\n  割り当て済みのテスターグループ: {len(groups)}件')
-        for group in groups:
-            g = group.get('attributes', {})
-            log(f"    - {g.get('name')} (内部={g.get('isInternalGroup')})")
-
         testers = client.get_all(f'/v1/builds/{build_id}/individualTesters')
         log(f'  個別テスター: {len(testers)}人')
 
-        log('\n=== 全ベータグループ ===')
+        # ビルド側からは betaGroups を取得できない（CREATE/DELETE のみ）ため、
+        # グループ側から「このビルドを含むか」を調べる。
+        log('\n=== ベータグループ ===')
         all_groups = client.get_all(f'/v1/apps/{app_id}/betaGroups')
+        assigned = []
         if not all_groups:
             log('  グループがありません。')
         for group in all_groups:
             g = group.get('attributes', {})
-            log(f"  - {g.get('name')} (内部={g.get('isInternalGroup')})")
+            group_builds = client.get_all(f"/v1/betaGroups/{group['id']}/builds")
+            has_build = any(b['id'] == build_id for b in group_builds)
+            if has_build:
+                assigned.append(group)
+            group_testers = client.get_all(f"/v1/betaGroups/{group['id']}/betaTesters")
+            log(
+                f"  - {g.get('name')} (内部={g.get('isInternalGroup')}) "
+                f"テスター{len(group_testers)}人 "
+                f"最新ビルド割当={'あり' if has_build else 'なし'}"
+            )
 
         log('\n--- まとめ ---')
         if state != 'VALID':
             log('  まだインストールできません（ビルドの処理が終わっていません）。')
-        elif not groups and not testers:
-            log('  ビルドは有効ですが、テスターに配布されていません。')
-            log('  App Store Connect の TestFlight タブで、')
-            log('  内部テストグループにこのビルドを追加してください。')
-        else:
+        elif assigned:
             log('  インストールできる状態です。TestFlight アプリから取得してください。')
+        elif not all_groups:
+            log('  ビルドは有効ですが、テスターグループがありません。')
+            log('  App Store Connect > TestFlight で内部テストグループを作り、')
+            log('  自分をテスターとして追加し、このビルドを割り当ててください。')
+        else:
+            log('  ビルドは有効ですが、どのグループにも割り当てられていません。')
+            log('  App Store Connect > TestFlight で、グループにこのビルドを追加してください。')
 
         return 0
 
