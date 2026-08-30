@@ -10,18 +10,5 @@
   },
   "enabledPlugins": [
     "flutter-dev@hikuzawa-skills"
-  ],
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash .claude/hooks/session-start.sh",
-            "timeout": 900
-          }
-        ]
-      }
-    ]
-  }
+  ]
 }

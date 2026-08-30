@@ -57,13 +57,6 @@ $(printf '  - %s\n' "${missing[@]}")
 
 どこに設定するか:
 
-  クラウド環境（Claude Code の web / iOSアプリ）
-    ここでは鍵を登録しても意味がありません。
-    api.appstoreconnect.apple.com が塞がれており 403 になります。
-    代わりに GitHub Actions の手動実行ワークフローを使ってください:
-      gh workflow run "Check TestFlight (配信状態の確認)" --repo hikuzawa/kokoro_talk
-    一覧は docs/7_cloud_dev.md の3章にあります。
-
   GitHub Actions
     リポジトリの Secrets（登録済み）。
 

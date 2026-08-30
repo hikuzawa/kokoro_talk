@@ -16,8 +16,7 @@ flutter pub get                 # 依存の取得
 dart run build_runner build --delete-conflicting-outputs   # card_model.g.dart の再生成
 ```
 
-App Store Connect の操作。**手元の Windows からのみ直接実行できる**
-（クラウドからは宛先が塞がれているため、下記のワークフロー経由）:
+App Store Connect の操作（キーの渡し方は「開発環境」の節）:
 
 ```bash
 tool/with_secrets.sh python tool/check_storefront.py    # 販売地域・価格
@@ -35,53 +34,36 @@ gh run view <run-id> --repo hikuzawa/kokoro_talk --log-failed
 
 ---
 
-## クラウドでの開発
+## 開発環境
 
-**このプロジェクトは Claude Code のクラウド環境（web / iOSアプリ）を使う。**
-セッション開始時に `.claude/hooks/session-start.sh` が Flutter を用意する
-（手元の Windows では何もしない）。
+**手元の Windows で開発する。** 場所は `C:\dev\kokoro_talk`。
+外出先や会社からは Remote Control でこの端末につないで作業する
+（実行されるのは常にこの Windows なので、手順は変わらない）。
 
-GitHub Codespaces 用の `.devcontainer/` も残っているが、現在は使っていない。
-両者は別物で、課金枠も違う（Codespaces は GitHub 側）。
+ソース管理は GitHub（`hikuzawa/kokoro_talk`）。CI と iOS ビルドは
+GitHub Actions で回す。
 
-### できること
-
-| 作業 | 備考 |
-|---|---|
-| コードの実装・編集 | |
-| `flutter analyze` | |
-| `flutter test` | |
-| `flutter build web` | 動作確認用。ストアには使わない |
-| CI の起動と結果確認 | `gh workflow run` / `gh run view` |
-| App Store Connect の操作 | **ワークフロー経由でのみ**（直接は叩けない） |
-
-### できないこと
-
-| 作業 | 理由 | 代わりの手段 |
-|---|---|---|
-| **iOS の実ビルド** | macOS が必要 | `iOS Auto Release to App Store` ワークフロー |
-| **実機での確認** | 端末が無い | TestFlight で手元の実機に配信して確認 |
-| **1Password へのアクセス** | 宛先が許可されていない | 鍵が要る作業はワークフロー経由（下記） |
-| **App Store Connect API を直接叩く** | `api.appstoreconnect.apple.com` が塞がれている（403） | 手動実行ワークフローを使う |
-| **Android エミュレータ** | 仮想化が使えない | `Capture Screenshots` ワークフロー |
-
-`op` コマンドは配布元にも到達できないため、**インストールすらできない**。
-`op run` / `op read` に依存したコードを書かないこと。
+**Mac は無い。iOS の実ビルドは手元では不可能。**
+`iOS Auto Release to App Store` ワークフロー（macOS ランナー）で
+ビルドして TestFlight に配信する。実機確認は TestFlight 経由。
 
 ### 鍵の渡し方
 
-**クラウド環境への登録は現状不要。**
-`api.appstoreconnect.apple.com` が塞がれているため、鍵があっても叩けない。
-App Store Connect を触るときは `gh workflow run` で
-手動実行ワークフローを起動する（キーは Actions の Secrets から渡る）。
+`tool/asc_client.py` が次の順に探す。
 
-将来必要になった場合、環境作成画面の**シークレット欄**に次の名前で登録する。
+```text
+1. 環境変数              ← CI（GitHub Actions の Secrets）
+2. 1Password の op://    ← 手元。tool/with_secrets.sh 経由
+3. {変数名}_FILE のパス   ← 最後の手段
+```
 
-| 変数名 | 値の入手元（1Password） |
-|---|---|
-| `APP_STORE_CONNECT_API_KEY_ID` | `op://release-secrets/app-store-connect-api-key/key_id` |
-| `APP_STORE_CONNECT_API_KEY_ISSUER` | 同 → `issuer_id` |
-| `APP_STORE_CONNECT_API_KEY_CONTENT` | 同 → `private_key`（`.p8` の中身をそのまま） |
+手元から実行するときは `tool/with_secrets.sh` を挟む。
+
+```bash
+tool/with_secrets.sh python tool/check_storefront.py
+```
+
+参照先は [`tool/secret-refs.env`](tool/secret-refs.env)（値は入っていない）。
 
 **このキーはアカウント全体のもので、アプリごとには分かれていない。**
 他プロジェクトと同じ item を参照する。プロジェクトごとに複製しないこと。
@@ -92,21 +74,11 @@ App Store Connect を触るときは `gh workflow run` で
 `/v1/apps` はどちらのキーでも 200 を返すため、
 本番のエンドポイントを叩くまで違いが見えない点に注意。
 
-.p8 をシークレット欄に貼るとき、**改行が1行に潰れることがある**。
-`tool/asc_client.py` が復元するので貼り方は気にしなくてよいが、
-別のツールを足すときは同じ処理を入れること。
-
-キーの探し方は次の順（`tool/asc_client.py`）。この順にしてあるので、
-手元・CI・クラウドで同じコードが動く。
-
-```text
-1. 環境変数              ← クラウドとCI
-2. 1Password の op://    ← 手元だけ。op が無ければ飛ばす
-3. {変数名}_FILE のパス   ← 最後の手段
-```
-
 見つからないときは、どこに何を設定すればよいかを表示して停止する。
 **空文字のまま先に進めないこと。**
+
+> クラウド開発（Claude Code のクラウド環境 / Codespaces）は**採用しなかった**。
+> 経緯と、その過程で分かったことは [docs/7_cloud_dev.md](docs/7_cloud_dev.md)。
 
 ---
 
@@ -148,7 +120,7 @@ Hive の `box.values` は登録順を保証しないため、
 ## リリース
 
 手順は [docs/6_release_checklist.md](docs/6_release_checklist.md)。
-クラウド開発環境の詳細は [docs/7_cloud_dev.md](docs/7_cloud_dev.md)。
+クラウド開発を採用しなかった経緯は [docs/7_cloud_dev.md](docs/7_cloud_dev.md)。
 
 **v1.0 は iOS のみ・日本のみ・日本語のみ。** Android は対応済みだが申請しない。
 

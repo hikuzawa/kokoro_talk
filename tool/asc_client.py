@@ -7,15 +7,12 @@
 
 値の探し方（この順に見て、最初に見つかったものを使う）:
 
-    1. 環境変数              … クラウド環境とCIはこれ
+    1. 環境変数              … CI（GitHub Actions の Secrets）はこれ
     2. 1Password の op:// 参照 … 手元だけ。op が無い環境では飛ばす
     3. ファイルパス           … 最後の手段（{変数名}_FILE で指定）
 
-この順にしておくと、手元・CI・クラウドの3つで同じコードが動く。
-1Password に到達できない環境（クラウド・CI）では環境変数が使われる。
-
-なお Claude Code のクラウド環境からは api.appstoreconnect.apple.com 自体が
-塞がれている（403）ため、ここを直接実行できるのは手元とCIだけ。
+この順にしておくと、手元とCIで同じコードが動く。
+1Password に到達できない CI では環境変数が使われる。
 
 環境変数（GitHub Secrets と同じ名前）:
     APP_STORE_CONNECT_API_KEY_ID       … キーID (例: ABC123DEFG)
@@ -85,7 +82,7 @@ def _load_op_references() -> dict[str, str]:
 
 
 def _from_1password(reference: str) -> str | None:
-    """1Password から取り出す。op が無い環境（クラウド）では None を返す。"""
+    """1Password から取り出す。op が無い環境（CI）では None を返す。"""
     if not shutil.which('op'):
         return None
     try:
@@ -138,10 +135,6 @@ def _missing_secrets_message(missing: list[str]) -> str:
     lines += [
         '',
         'どこに設定するか:',
-        '  クラウド環境 … 鍵を登録しても叩けません（宛先が塞がれており403）。',
-        '                GitHub Actions の手動実行ワークフローを使ってください。',
-        '                  gh workflow run "Check TestFlight (配信状態の確認)" --repo hikuzawa/kokoro_talk',
-        '                一覧は docs/7_cloud_dev.md の3章。',
         '  GitHub Actions … リポジトリの Secrets（登録済み）',
         '  手元の端末   … 1Password から取り出す場合は次で実行できます',
         '                  tool/with_secrets.sh python tool/check_storefront.py',
