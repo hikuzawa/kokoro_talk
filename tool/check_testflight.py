@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""TestFlight でインストールできる状態かを確認する。
+
+アップロードが成功しても、そのままインストールできるわけではありません。
+以下を順に確認します。
+
+1. ビルドが Apple 側の処理を終えているか (processingState)
+2. 内部テストに配布されている状態か (internalBuildState)
+3. テスターのグループが割り当てられているか
+
+読み取りのみで、状態は変更しません。
+
+使い方:
+    python tool/check_testflight.py
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from asc_client import AscClient, AscError, find_app, log  # noqa: E402
+
+
+def main() -> int:
+    try:
+        client = AscClient.from_environment()
+        app = find_app(client)
+        app_id = app['id']
+        log(f"アプリ: {app['attributes'].get('name')} / id={app_id}\n")
+
+        builds = client.get_all(
+            '/v1/builds',
+            {'filter[app]': app_id, 'limit': 10, 'sort': '-uploadedDate'},
+        )
+
+        if not builds:
+            log('ビルドが1件もありません。')
+            log('アップロード直後は数分〜十数分、一覧に出てこないことがあります。')
+            return 0
+
+        log(f'=== ビルド（新しい順に最大10件） ===')
+        for build in builds:
+            attrs = build.get('attributes', {})
+            log(
+                f"  バージョン {attrs.get('version')}  "
+                f"処理状態={attrs.get('processingState')}  "
+                f"期限切れ={attrs.get('expired')}  "
+                f"アップロード={attrs.get('uploadedDate')}"
+            )
+
+        latest = builds[0]
+        build_id = latest['id']
+        attrs = latest.get('attributes', {})
+        log(f"\n=== 最新ビルド (build {attrs.get('version')}) の詳細 ===")
+
+        state = attrs.get('processingState')
+        log(f'  処理状態: {state}')
+        if state == 'PROCESSING':
+            log('  → Apple 側で処理中です。完了するまでインストールできません（通常5〜30分）。')
+        elif state in {'FAILED', 'INVALID'}:
+            log('  → 処理に失敗しています。App Store Connect でエラー内容を確認してください。')
+        elif state == 'VALID':
+            log('  → 処理は完了しています。')
+
+        try:
+            detail = client.request('GET', f'/v1/builds/{build_id}/buildBetaDetail')
+            d = detail.get('data', {}).get('attributes', {})
+            log(f"  内部テストの状態: {d.get('internalBuildState')}")
+            log(f"  外部テストの状態: {d.get('externalBuildState')}")
+            log(f"  自動通知: {d.get('autoNotifyEnabled')}")
+        except AscError as exc:
+            log(f'  ベータ情報を取得できませんでした: {exc}')
+
+        groups = client.get_all(f'/v1/builds/{build_id}/betaGroups')
+        log(f'\n  割り当て済みのテスターグループ: {len(groups)}件')
+        for group in groups:
+            g = group.get('attributes', {})
+            log(f"    - {g.get('name')} (内部={g.get('isInternalGroup')})")
+
+        testers = client.get_all(f'/v1/builds/{build_id}/individualTesters')
+        log(f'  個別テスター: {len(testers)}人')
+
+        log('\n=== 全ベータグループ ===')
+        all_groups = client.get_all(f'/v1/apps/{app_id}/betaGroups')
+        if not all_groups:
+            log('  グループがありません。')
+        for group in all_groups:
+            g = group.get('attributes', {})
+            log(f"  - {g.get('name')} (内部={g.get('isInternalGroup')})")
+
+        log('\n--- まとめ ---')
+        if state != 'VALID':
+            log('  まだインストールできません（ビルドの処理が終わっていません）。')
+        elif not groups and not testers:
+            log('  ビルドは有効ですが、テスターに配布されていません。')
+            log('  App Store Connect の TestFlight タブで、')
+            log('  内部テストグループにこのビルドを追加してください。')
+        else:
+            log('  インストールできる状態です。TestFlight アプリから取得してください。')
+
+        return 0
+
+    except AscError as exc:
+        log(f'エラー: {exc}')
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
