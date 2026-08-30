@@ -92,7 +92,11 @@ jobs:
           if [ -n "$PRIVACY_POLICY_URL" ]; then
             DEFINES="--dart-define=PRIVACY_POLICY_URL=$PRIVACY_POLICY_URL"
           fi
-          flutter build ipa --release --export-options-plist=ios/ExportOptions.plist $DEFINES
+          # ビルド番号は毎回上げる必要がある（同じ番号は再アップロードできない）。
+          # GarageNote と同じく run_number に下駄を履かせて衝突を避ける。
+          BUILD_NUMBER=$(( ${{ github.run_number }} + 100 ))
+          echo "ビルド番号: $BUILD_NUMBER"
+          flutter build ipa --release --build-number=$BUILD_NUMBER             --export-options-plist=ios/ExportOptions.plist $DEFINES
 
       # 7. App Store Connect (TestFlight) へのアップロード
       # AppleのAPIキー（Secretsから取得）を使って認証し、ipaをアップロードします
