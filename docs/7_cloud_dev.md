@@ -1,233 +1,192 @@
-# クラウド開発環境（GitHub Codespaces）
+# クラウド開発環境
 
-ローカルの Windows ではなく、GitHub 上のクラウド環境で開発するための設定です。
-他プロジェクトへも同じ形で展開できるようにしてあります。
+ローカルの Windows ではなく、クラウドで開発するための設定です。
+**このプロジェクトは Claude Code のクラウド環境を使います。**
+
+手元の Windows は今までどおり動きます。両方を並行して使っても干渉しません。
+
+---
+
+## 紛らわしいので先に整理
+
+似た名前のものが2つあります。**別物です。**
+
+| | 何か | 設定 | 課金枠 |
+|---|---|---|---|
+| **Claude Code のクラウド** | claude.ai/code や iOSアプリから使う実行環境 | `.claude/hooks/` | Anthropic 側。**GitHub の枠を使わない** |
+| GitHub Codespaces | GitHub のワークスペース（ブラウザでVS Code） | `.devcontainer/` | GitHub 側 |
+
+**採用しているのは前者です。** 後者の設定も残してありますが、
+現在は使っていません（付録を参照）。
 
 ---
 
 ## 1. 使いはじめ方
 
-1. GitHub で `hikuzawa/kokoro_talk` を開く
-2. 緑の **Code** ボタン → **Codespaces** タブ → **Create codespace on main**
-3. しばらく待つと VS Code がブラウザで開き、初期化が自動で走ります
+1. claude.ai/code で `hikuzawa/kokoro_talk` の環境を作る
+2. **シークレット欄に3つ登録**（下記）
+3. セッションを開始する
 
-初回はイメージの取得に時間がかかります（Flutter と Android SDK が入った
-イメージを使うため、数分〜十数分）。2回目以降は速くなります。
+セッション開始時に [`.claude/hooks/session-start.sh`](../.claude/hooks/session-start.sh)
+が自動で走り、Flutter SDK を用意して `flutter pub get` まで済ませます。
+**初回は SDK の取得に数分かかります。** 2回目以降は導入済みなら再取得しません。
 
-コマンドラインから作る場合:
+手元の Windows では、このフックは何もせずに終了します
+（`CLAUDE_CODE_REMOTE` が無いため）。
 
-```bash
-gh codespace create --repo hikuzawa/kokoro_talk --branch main
-gh codespace ssh
-```
+### Flutter のバージョン
 
-> `gh` に codespace の権限が無いと言われたら、先に一度だけ実行してください。
-> ```bash
-> gh auth refresh -h github.com -s codespace
-> ```
+フックには数字を書いていません。`.github/workflows/*.yml` から読みます。
+
+- `flutter-version:` があればその値
+- 無ければ `channel:` の値（現在は `stable`）
+
+**CIだけバージョンを上げてもズレません。** フックに直接書くと、
+ズレたバージョンでテストが通ってしまう事故になります。
 
 ---
 
-## 2. この環境でできること / できないこと
+## 2. できること / できないこと
 
 **できること**
 
 | 作業 | 備考 |
 |---|---|
-| コードの編集 | Dart / Flutter 拡張が入ります |
+| コードの実装・編集 | |
 | `flutter analyze` | |
-| `flutter test` | 25件。ローカルと同じように動きます |
-| `flutter build apk` | Android SDK 同梱。ビルドが通るかの確認に使えます |
-| App Store Connect の操作 | `tool/*.py`（商品登録・掲載情報・配信状態の確認など） |
-| GitHub Actions の実行 | `gh workflow run` |
+| `flutter test` | 25件 |
+| `flutter build web` | 動作確認用。ストアには使わない |
+| App Store Connect の操作 | `tool/*.py`。シークレット欄の登録が要る |
+| CI の起動と結果確認 | `gh workflow run` / `gh run view` |
 
-**Codespace の中ではできないこと**
+**できないこと**
 
 | 作業 | 理由 | 代わりの手段 |
 |---|---|---|
-| **iOS のビルド・配信** | macOS が必要 | `iOS Auto Release to App Store` ワークフロー（`macos-latest`） |
-| **Android エミュレータの起動** | Codespace には KVM が無い | **`Capture Screenshots` ワークフロー**（下記） |
+| **iOS の実ビルド** | macOS が必要 | `iOS Auto Release to App Store` ワークフロー |
+| **実機での確認** | 端末が無い | TestFlight で手元の実機に配信して確認 |
+| **1Password へのアクセス** | 宛先が許可されていない | シークレット欄に登録（下記） |
+| **Android エミュレータ** | 仮想化が使えない | `Capture Screenshots` ワークフロー |
 
-> **スクリーンショットはクラウドで撮れます。**
-> Codespace では KVM が無くエミュレータを起動できませんが、
-> GitHub Actions の Linux ランナーは KVM が使えるため、
-> エミュレータを立ち上げてアプリを実際に操作できます。
+`op` コマンドは配布元（`cache.agilebits.com`）にも到達できないため、
+**インストールすらできません。** `op run` / `op read` に依存したコードを書かないこと。
 
 ---
 
-## 2-1. スクリーンショットの自動撮影
+## 3. シークレットの登録
 
-```bash
-gh workflow run "Capture Screenshots (スクリーンショットの自動撮影)" \
-  --repo hikuzawa/kokoro_talk
+環境作成画面の**シークレット欄**に、次の名前で登録します。
+値は 1Password からコピーしてください。
+
+| 変数名 | 1Password の参照 |
+|---|---|
+| `APP_STORE_CONNECT_API_KEY_ID` | `op://release-secrets/app-store-connect-api-key/key_id` |
+| `APP_STORE_CONNECT_API_KEY_ISSUER` | 同 → `issuer_id` |
+| `APP_STORE_CONNECT_API_KEY_CONTENT` | 同 → `private_key`（`.p8` の中身） |
+
+**App Store Connect の API キーはアカウント全体に対して発行されるもの**で、
+アプリごとには分かれていません。他プロジェクトと同じ item を参照します。
+**プロジェクトごとに複製しないでください。**
+更新したときにどれが現役か分からなくなります。
+
+### キーの種類
+
+このプロジェクトが使うのは**ビルド・配信用（App Manager 以上）**のキーです。
+売上レポートには Finance 権限の別キーが要ります。
+
+**`/v1/apps` はどちらのキーでも 200 を返す**ため、
+本番のエンドポイントを叩くまで違いが見えません。
+種類を間違えると 403 になります（`tool/asc_client.py` が案内を出します）。
+
+### 貼り方について
+
+`.p8` を貼るときに改行が1行に潰れることがありますが、
+`tool/asc_client.py` が復元するので気にしなくて構いません。
+別のツールを足すときは同じ処理を入れてください。
+
+### 登録しなくても始められます
+
+実装・`analyze`・`test` は鍵なしで動きます。
+シークレットが要るのは `tool/*.py` で App Store Connect を触るときだけです。
+
+---
+
+## 4. 鍵の探し方（実装）
+
+[`tool/asc_client.py`](../tool/asc_client.py) が次の順に探します。
+この順にしてあるので、**手元・CI・クラウドで同じコードが動きます。**
+
+```text
+1. 環境変数              ← クラウドとCI
+2. 1Password の op://    ← 手元だけ。op が無ければ飛ばす
+3. {変数名}_FILE のパス   ← 最後の手段
 ```
 
-やっていること:
+参照は [`tool/secret-refs.env`](../tool/secret-refs.env)（値は入っていません）。
 
-1. `--dart-define=SCREENSHOT_MODE=true` で APK をビルド
-2. エミュレータを起動して APK をインストール
-3. `tool/capture_screenshots.sh` がアプリを操作して7画面を撮影
-   （スマホ 1320x2868 とタブレット 2048x2732 の2種類）
-4. `store_assets/build_screenshots.py` で提出サイズへ変換
-5. アーティファクト `store-screenshots` として取り出せる
+見つからないときは、どこに何を設定すればよいかを表示して停止します。
+**空文字のまま先に進みません。** 後で分かりにくい形で失敗するのを避けるためです。
 
-実行時のチェックボックスを入れると、App Store Connect への登録まで続けて行います。
-
-**`SCREENSHOT_MODE` について**
-
-撮影を自動化するためのビルド時フラグです。有効なときだけ、
-
-- プレミアム機能を解放する（分析レポート等を撮るため）
-- 保護者確認の計算問題を固定する（答えは常に 7）
-
-`--dart-define` を付けない限り常に `false` なので、**ストアに出すビルドには影響しません**。
-
-**押す位置について**
-
-Flutter は画面全体を1つの描画面として扱うため、`uiautomator` で要素を特定できません。
-そのため座標を割合で指定しています。スマホとタブレットではカードの列数が
-変わる（2列 / 4列）ので、`phone` / `tablet` のプロファイルに分けています。
-**UIのレイアウトを変えたら、`tool/capture_screenshots.sh` の座標も見直してください。**
-
----
-
-## 3. シークレットの設定（1Password）
-
-シークレットは 1Password で一元管理します。
-**Codespaces のシークレットに登録するのは、1Password のトークン1個だけ**です。
-
-### 3-1. 1Password 側
-
-**App Store Connect の API キーはアカウント全体に対して発行されるもので、
-アプリごとには分かれていません。** すでに登録済みのものをそのまま使います。
-
-| 保管庫 | アイテム | フィールド |
-|---|---|---|
-| `release-secrets` | `app-store-connect-api-key` | `key_id` / `issuer_id` / `private_key` |
-
-**プロジェクトごとに複製しないでください。** キーを更新したときに
-どれが現役か分からなくなり、失効したキーを掴んだままになります。
-
-参照先は [`.devcontainer/secret-refs.env`](../.devcontainer/secret-refs.env) に書いてあります
-（値そのものは入っていません）。
-
-### 3-2. サービスアカウントの作成
-
-Codespace には画面が無いので、対話ログインではなくサービスアカウントを使います。
-
-1. 1Password で **Developer Tools > Service Accounts** からサービスアカウントを作成
-2. 保管庫 `release-secrets` への**読み取り権限**だけを付与
-3. 発行されたトークンを控える
-
-### 3-3. GitHub 側
-
-**GitHub > Settings > Codespaces > Secrets** に登録します。
-
-| 名前 | 中身 |
-|---|---|
-| `OP_SERVICE_ACCOUNT_TOKEN` | 上で作ったサービスアカウントのトークン |
-
-### 3-4. 使い方
+手元から実行するとき:
 
 ```bash
-tool/with_secrets.sh .venv/bin/python tool/check_storefront.py
-tool/with_secrets.sh .venv/bin/python tool/check_testflight.py
+tool/with_secrets.sh python tool/check_storefront.py
 ```
 
-`op run` が実行時だけ環境変数に値を差し込みます。値がファイルに残ることはありません。
-
-> **GitHub Actions は別です。**
-> ワークフローは Actions のシークレット（`APP_STORE_CONNECT_API_KEY_*`）を使っています。
-> Actions・Codespaces・1Password は互いに独立しているので、
-> キーを更新するときは 1Password と Actions の両方を直してください。
+環境変数が揃っていれば `op` を使わずそのまま実行します。
 
 ---
 
-## 4. 構成ファイル
+## 5. クラウドから状況を確認する
 
-| ファイル | 役割 |
-|---|---|
-| `.devcontainer/devcontainer.json` | 使用イメージ・拡張機能・マシンサイズ |
-| `.devcontainer/setup.sh` | 作成後の初期化（`pub get`、Python venv、analyze） |
+```bash
+flutter analyze
+flutter test
 
-イメージは `ghcr.io/cirruslabs/flutter:stable` を使っています。
-Flutter・Android SDK・Java が入っており、自前で入れるより起動が速く安定します。
+gh run list --repo hikuzawa/kokoro_talk --limit 5     # CIの結果
+gh run view <run-id> --repo hikuzawa/kokoro_talk --log-failed
+```
 
-Python のパッケージは `.venv` に入れます（システム側を汚さないため）。
+`push` すると [`ci.yml`](../.github/workflows/ci.yml) が `analyze` と `test` を回します。
+配信系のワークフローは**手動実行のまま**にしてあります
+（push で TestFlight に飛ぶと事故になるため）。
 
----
-
-## 5. 他プロジェクトへ展開するとき
-
-`.devcontainer/` ごとコピーし、以下を書き換えれば動きます。
-
-**必ず変えるもの（他プロジェクトと衝突するため）**
-
-| 場所 | 現在の値 | 変え方 |
-|---|---|---|
-| `devcontainer.json` の `name` | `kokoro_talk (Flutter)` | プロジェクト名に |
-| `devcontainer.json` の `mounts` のボリューム名 | `kokoro-talk-pub-cache` | **プロジェクトごとに固有の名前に。同じ名前だとキャッシュを共有してしまいます** |
-| `setup.sh` 内のリポジトリ名 | `hikuzawa/kokoro_talk` | 対象リポジトリに |
-
-**そのまま共有するもの（複製しない）**
-
-- `OP_SERVICE_ACCOUNT_TOKEN`
-- 1Password の `release-secrets/app-store-connect-api-key`
-  — **App Store Connect のキーはアカウント全体のものです。**
-  　アプリごとに item を作ると、キーを更新したときにどれが現役か分からなくなります
-
-> Codespace 自体はリポジトリごとに独立しているため、
-> 同時に複数のプロジェクトを開いても干渉しません。
-> 実際に注意が要るのは **Docker ボリューム名**だけです。
-
-Flutter 以外のプロジェクト（Python など）では `image` を差し替えてください。
-
-**起動を速くしたい場合**は、GitHub の
-**Settings > Codespaces > Set up prebuild** でプレビルドを有効にすると、
-イメージ取得と `pub get` が済んだ状態から始められます。
-無料枠を超えると課金対象になる点だけご注意ください。
+**セッションを始めるときは [STATUS.md](../STATUS.md) を読んでください。**
+クラウドや携帯からのセッションは前後の文脈が無い状態で始まります。
 
 ---
 
-## 6. 移行時の注意
+## 6. 費用について
 
-- **改行コード**: これまで Windows で作業していたため、
-  ローカルには CRLF が混ざっています。`setup.sh` で
-  `core.autocrlf false` / `core.eol lf` を設定し、Linux 側では LF に統一します。
-- **ローカルの未コミット分**: Codespace はリポジトリから作られるため、
-  ローカルにコミットしていない変更は引き継がれません。移行前に push してください。
-- **署名関係のファイル**: `android/key.properties` や `*.jks` は
-  `.gitignore` 済みでリポジトリに入っていません。
-  Android を扱うときは Codespace 側にも別途置く必要があります
-  （現状 v1.0 は iOS のみのため、当面は不要です）。
-
----
-
-## 7. 費用について
-
-クラウドに移すと、以下が GitHub の利用枠を消費します。
+Claude Code のクラウド環境は GitHub の枠を使いません。
+ただし **GitHub Actions** は別で、以下を消費します。
 
 | 対象 | 消費 |
 |---|---|
-| Codespaces | 稼働時間とストレージ |
 | Actions（Linux） | 実行時間 × 1 |
 | **Actions（macOS）** | **実行時間 × 10** |
 
-**iOS のビルドは macOS ランナーで動くため、消費が10倍**です。
-ビルドを繰り返すと無料枠を早く使い切ります。
-
-実際、スクリーンショット撮影のワークフローを検証しようとした際に、
-以下の理由でジョブが起動しませんでした。
+iOS のビルドは macOS ランナーで動くため消費が10倍です。
+2026-08-30 時点で請求上限に達しており、ジョブが起動しません。
 
 ```
 The job was not started because recent account payments have failed
 or your spending limit needs to be increased.
 ```
 
-**Settings > Billing & plans** で利用状況と上限をご確認ください。
+**Settings > Billing & plans** で確認してください。
+これはクラウドでの開発そのものは妨げません。止まるのは CI と iOSビルドだけです。
 
-節約のポイント:
+---
 
-- Codespace は使い終わったら停止する（`gh codespace stop`）
-- iOS ビルドは必要なときだけ手動実行する（現在も自動実行はしていません）
-- スクリーンショット撮影はレイアウトを変えたときだけ実行する
+## 付録: GitHub Codespaces（現在は未使用）
+
+`.devcontainer/` に設定を残してあります。使う場合は
+Code → Codespaces → Create codespace on main。
+
+- イメージ: `ghcr.io/cirruslabs/flutter:stable`（Flutter/Android SDK/Java 同梱）
+- `.devcontainer/setup.sh` が `pub get`・Python venv・1Password CLI 導入を行う
+- **GitHub の課金枠を使います。** 上記の請求上限の影響を受ける可能性があります
+
+他プロジェクトへ展開する場合、`mounts` のボリューム名
+（`kokoro-talk-pub-cache`）だけは必ず変えてください。同名だとキャッシュを共有します。

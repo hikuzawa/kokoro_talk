@@ -9,11 +9,11 @@
 # 使い方:
 #   tool/with_secrets.sh python tool/check_storefront.py
 #
-# 参照先は .devcontainer/secret-refs.env に書いてあります（値は入っていません）。
+# 参照先は tool/secret-refs.env に書いてあります（値は入っていません）。
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ENV_FILE="$REPO_ROOT/.devcontainer/secret-refs.env"
+ENV_FILE="$REPO_ROOT/tool/secret-refs.env"
 
 REQUIRED=(
   APP_STORE_CONNECT_API_KEY_ID

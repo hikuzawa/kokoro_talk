@@ -36,9 +36,12 @@ gh run view <run-id> --repo hikuzawa/kokoro_talk --log-failed
 
 ## クラウドでの開発
 
-Claude Code の web / iOSアプリからも作業できる。
+**このプロジェクトは Claude Code のクラウド環境（web / iOSアプリ）を使う。**
 セッション開始時に `.claude/hooks/session-start.sh` が Flutter を用意する
 （手元の Windows では何もしない）。
+
+GitHub Codespaces 用の `.devcontainer/` も残っているが、現在は使っていない。
+両者は別物で、課金枠も違う（Codespaces は GitHub 側）。
 
 ### できること
 

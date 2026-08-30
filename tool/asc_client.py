@@ -65,9 +65,9 @@ def log(message: str) -> None:
 
 
 def _load_op_references() -> dict[str, str]:
-    """.devcontainer/secret-refs.env から op:// の参照を読む（値は入っていない）。"""
+    """tool/secret-refs.env から op:// の参照を読む（値は入っていない）。"""
     refs: dict[str, str] = {}
-    path = repo_root() / '.devcontainer' / 'secret-refs.env'
+    path = repo_root() / 'tool' / 'secret-refs.env'
     if not path.is_file():
         return refs
     for line in path.read_text(encoding='utf-8').splitlines():

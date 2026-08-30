@@ -61,9 +61,9 @@ lib/
 
 ## 開発
 
-**クラウド開発（推奨）** — GitHub の Code ボタン → Codespaces → Create codespace。
-Flutter と Android SDK が入った状態で始められます。
-できること・できないことは [docs/7_cloud_dev.md](docs/7_cloud_dev.md) を参照してください。
+**クラウド開発（推奨）** — Claude Code のクラウド環境（claude.ai/code / iOSアプリ）。
+セッション開始時に Flutter が自動で用意されます。
+手順とシークレットの登録は [docs/7_cloud_dev.md](docs/7_cloud_dev.md) を参照してください。
 
 **ローカル**
 
@@ -116,6 +116,6 @@ flutter build appbundle --release
 | [docs/4_store_metadata_template.md](docs/4_store_metadata_template.md) | ストア掲載メタデータ |
 | [docs/5_how_to_start.md](docs/5_how_to_start.md) | セットアップ手順 |
 | [docs/6_release_checklist.md](docs/6_release_checklist.md) | **リリースチェックリスト** |
-| [docs/7_cloud_dev.md](docs/7_cloud_dev.md) | クラウド開発環境（Codespaces） |
+| [docs/7_cloud_dev.md](docs/7_cloud_dev.md) | クラウド開発環境 |
 | [AGENTS.md](AGENTS.md) | 開発ルール・設計上の約束 |
 | [STATUS.md](STATUS.md) | 進捗と次にやること |

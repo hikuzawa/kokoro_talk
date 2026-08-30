@@ -100,7 +100,19 @@ if ! ensure_flutter; then
   exit 1
 fi
 
-echo "[session-start] $(flutter --version 2>/dev/null | head -1)"
+# 初回は Dart SDK のダウンロードが走る。ここで失敗しても
+# 黙って先へ進むと、次の pub get が分かりにくい形で落ちるため、
+# エラーを握り潰さずそのまま出す。
+if ! VERSION_OUTPUT="$(flutter --version 2>&1)"; then
+  echo "[session-start] !! flutter の初期化に失敗しました。"
+  echo "$VERSION_OUTPUT" | tail -15
+  echo ""
+  echo "[session-start] 宛先が許可されていない可能性があります。"
+  echo "  Flutter は初回に Dart SDK を storage.googleapis.com から取得します。"
+  echo "  この宛先が塞がれていると、ここで止まります。"
+  exit 1
+fi
+echo "[session-start] $(echo "$VERSION_OUTPUT" | head -1)"
 
 # --- 依存の解決 -----------------------------------------------------------
 echo "[session-start] flutter pub get …"

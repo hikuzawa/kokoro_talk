@@ -104,8 +104,10 @@ App Store Connect の API キーは**アカウント全体**に対して発行�
 
 ### 開発環境
 
-- GitHub Codespaces（`.devcontainer/`）
-- Claude Code のクラウド環境（`.claude/hooks/session-start.sh`）
+**Claude Code のクラウド環境を使う**（`.claude/hooks/session-start.sh`）。
+セッション開始時に Flutter が自動で用意される。手元の Windows も今までどおり動く。
+
+GitHub Codespaces 用の `.devcontainer/` も残っているが未使用。別物で課金枠も違う。
 
 ---
 
@@ -114,8 +116,8 @@ App Store Connect の API キーは**アカウント全体**に対して発行�
 | 対象 | 理由 |
 |---|---|
 | `Capture Screenshots` ワークフロー | Actions の請求上限でジョブが起動しなかった |
-| Codespaces の初回起動 | 手元に Docker が無く、イメージを試せていない |
-| クラウド環境での Flutter 導入 | 手元が Windows のため、Linux での取得を試せていない |
+| **クラウド環境での Flutter 導入** | 手元が Windows のため、Linux での取得を試せていない。**最初のクラウドセッションで確認する** |
+| Codespaces の初回起動 | 未使用のため未確認 |
 
 Actions の請求上限は **Settings > Billing & plans** で確認する。
 macOS ランナーは消費が10倍なので、iOSビルドの回しすぎに注意。
