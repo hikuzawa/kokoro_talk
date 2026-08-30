@@ -17,18 +17,27 @@ App Store への提出手順と、提出前に必ず確認すべき項目をま�
 ## A. 提出前に必要な作業
 
 **実施済み**
-- ✅ アプリ内課金（買い切り）商品の登録・価格設定・審査用スクショのアップロード (A-1 / A-5)
+- ✅ アプリ内課金（買い切り）の商品登録・価格600円・審査用スクショのアップロード (A-1 / A-5)
 - ✅ プライバシーポリシー／サポートページの公開 (A-2)
 - ✅ ストア用スクリーンショットの撮影・生成 (A-4)
+- ✅ App Store Connect への掲載情報の登録
+  （表示名・サブタイトル・説明文・キーワード・プロモーション文・
+  　プライバシーポリシーURL・サポートURL・スクリーンショット14枚）
+- ✅ バージョン 1.0.0 の作成（ASC が自動生成した「1.0」を 1.0.0 へ変更）
+- ✅ こころトーク用のプロビジョニングプロファイルの作成と Secret 登録
 - ✅ GitHub Secrets `PRIVACY_POLICY_URL` の登録
 - ✅ `main` へのマージと push
+- ✅ **TestFlight へのビルド配信（UPLOAD SUCCEEDED）**
 
 **残っている作業**
-1. App Store Connect でプライバシーポリシーURL・サポートURLを設定 (A-2)
-2. 商品の `state` が `MISSING_METADATA` のままの点を画面で確認 (A-1)
-3. ストア掲載情報（説明文・スクリーンショット）の登録 (A-4 の画像を使用)
-4. 実機での動作確認 (D章) ← **これが最後の関門です**
-5. ビルドを TestFlight へ配信して提出 (C章)
+1. **実機での動作確認** (D章) ← TestFlight から入れて確認してください
+2. 商品の `state` が `MISSING_METADATA` のままの点を ASC の画面で確認 (A-1)
+3. 年齢制限・カテゴリ・輸出コンプライアンス等、審査フォームの回答 (B章)
+4. 審査への提出
+
+> **提出は実機確認のあとにしてください。** TTS の発話・振動・権限ダイアログ・
+> サンドボックス購入は実機でしか確認できません。未確認のまま提出すると
+> リジェクトのリスクがあります。
 
 ---
 
@@ -52,11 +61,19 @@ App Store Connect への登録は **実行済み**です。
 
 > **1点だけ確認をお願いします。**
 > API から見える必須項目はすべて設定済みですが、商品の `state` が
-> `MISSING_METADATA` のままです。App Store Connect の画面を開くと、
-> 何が不足しているかが明示されます（新規アプリの初回リリースでは、
-> 商品を最初のバージョンに紐付けて一緒に提出するまで
-> この状態が続くのが通常です）。
-> 画面上で不足項目が示された場合は、そこだけ手で埋めてください。
+> `MISSING_METADATA` のままです。確認した内容:
+>
+> | 項目 | 状態 |
+> |---|---|
+> | 参照名 / 商品ID / 種別 / 審査メモ | 設定済み |
+> | 日本語ローカライズ（アプリの主要言語 `ja` と一致） | 設定済み |
+> | 価格（600円・日本ベース） | 設定済み |
+> | 審査用スクリーンショット | `assetDeliveryState = COMPLETE` |
+>
+> APIから設定できる項目に不足はありません。新規アプリの初回リリースでは、
+> 商品を最初のバージョンに紐付けて一緒に提出するまでこの状態が続くのが
+> 通常ですが、断定はできません。App Store Connect の画面を開けば
+> 不足項目が明示されるので、そこだけ確認してください。
 
 再実行する場合（何度実行しても同じ結果になります）:
 
@@ -233,8 +250,19 @@ flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
 
 | ワークフロー | 対象 | 配信先 | v1.0での使用 |
 |---|---|---|---|
-| `iOS Auto Release to App Store` | iOS | TestFlight | **これを使います** |
+| `iOS Auto Release to App Store` | iOS | TestFlight | **配信実績あり** |
+| `Setup App Store Metadata` | iOS | ASC 掲載情報 | 実行済み |
+| `Create In-App Purchase` | iOS | ASC 課金商品 | 実行済み |
+| `Create iOS Provisioning Profile` | iOS | 署名 | 実行済み |
+| `Check iOS Signing` | iOS | 署名状況の確認（読み取りのみ） | 診断用 |
 | `Build and Release (Android)` | Android | Google Play 内部テスト | 使いません（G章） |
+
+> **iOS署名について（ハマりどころ）**: 当初 `IOS_PROVISION_BASE64` には
+> 別アプリ（`com.hikuzawa.focus-sound-mixer`）のプロファイルが入っており、
+> さらに `project.pbxproj` と `ExportOptions.plist` にも
+> `App Store Profile` という別アプリのプロファイル名がハードコードされていました。
+> こころトーク用のプロファイル `kokoro-talk app store` を作成し、
+> 3ファイルすべてを更新して解決しています。
 
 > **iOSについて**: 以前 `build_and_release.yml` にあった fastlane `match` を使うiOSジョブは削除しました。
 > `hikuzawa/ios-certificates` リポジトリが**空**で、`MATCH_PASSWORD` などのSecretsも

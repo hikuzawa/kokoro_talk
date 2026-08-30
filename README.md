@@ -87,7 +87,11 @@ flutter build appbundle --release
 
 | スクリプト | 用途 |
 |---|---|
-| [tool/create_iap.py](tool/create_iap.py) | App Store Connect に買い切り商品を作成（GitHub Actions の `Create In-App Purchase` からも実行可） |
+| [tool/asc_client.py](tool/asc_client.py) | App Store Connect API の共通クライアント |
+| [tool/create_iap.py](tool/create_iap.py) | 買い切り商品の作成・価格設定・審査用スクショのアップロード |
+| [tool/setup_app_metadata.py](tool/setup_app_metadata.py) | ストア掲載情報とスクリーンショットの登録 |
+| [tool/create_profile.py](tool/create_profile.py) | App Store 配布用プロビジョニングプロファイルの作成 |
+| [tool/check_signing.py](tool/check_signing.py) | App ID・証明書・プロファイルの確認（読み取りのみ） |
 | [store_assets/build_screenshots.py](store_assets/build_screenshots.py) | 撮影したスクリーンショットをストア提出サイズへ変換 |
 
 ## ドキュメント
