@@ -415,7 +415,7 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        client = AscClient.from_environment()
+        client = AscClient.create()
         _validate_definitions()
         app = find_app(client)
         app_id = app['id']

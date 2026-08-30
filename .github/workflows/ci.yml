@@ -1,0 +1,40 @@
+name: CI (解析とテスト)
+
+# push のたびに解析とテストを走らせる。
+# クラウドや携帯からでも、結果を gh run view で確認できるようにするため。
+#
+# 配信系のワークフロー（TestFlight など）は手動実行のままにしている。
+# 自動で配信されると事故になるため、ここでは触らない。
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'store_assets/**'
+      - 'design/**'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  analyze_and_test:
+    name: analyze / test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test

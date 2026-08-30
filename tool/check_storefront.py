@@ -29,7 +29,7 @@ def try_get(client: AscClient, path: str, params: dict | None = None) -> dict | 
 
 def main() -> int:
     try:
-        client = AscClient.from_environment()
+        client = AscClient.create()
         app = find_app(client)
         app_id = app['id']
         log(f"アプリ: {app['attributes'].get('name')} / id={app_id}\n")

@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# セッション開始時に、クラウド環境へ Flutter SDK を用意する。
+#
+# 手元(Windows)では何もしない。クラウド環境だけで動く。
+# 何度実行しても壊れない（導入済みなら再取得しない）。
+#
+# Flutter のバージョンは .github/workflows/*.yml から読む。
+# ここに数字を直接書くと、CIだけ上げたときに黙ってズレて
+# 「ズレたバージョンでテストが通った」という事故になる。
+set -uo pipefail
+
+START_TS=$(date +%s)
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$REPO_ROOT"
+
+# --- 手元では何もしない ---------------------------------------------------
+if [ -z "${CLAUDE_CODE_REMOTE:-}" ]; then
+  exit 0
+fi
+
+# 万一 CLAUDE_CODE_REMOTE が立っていても、Linux 以外では触らない
+case "$(uname -s 2>/dev/null || echo unknown)" in
+  Linux) ;;
+  *)
+    echo "[session-start] Linux 以外のため何もしません。"
+    exit 0
+    ;;
+esac
+
+echo "[session-start] クラウド環境の準備を開始します。"
+
+# --- CI が使っている Flutter の指定を読む ---------------------------------
+# flutter-version があればそれを、無ければ channel を使う。
+read_flutter_spec() {
+  local version channel
+  version=$(grep -rhoP "^\s*flutter-version:\s*['\"]?\K[0-9][0-9.]*" \
+    .github/workflows/*.yml 2>/dev/null | head -1)
+  if [ -n "$version" ]; then
+    echo "version:$version"
+    return
+  fi
+  channel=$(grep -rhoP "^\s*channel:\s*['\"]?\K[a-z]+" \
+    .github/workflows/*.yml 2>/dev/null | head -1)
+  echo "channel:${channel:-stable}"
+}
+
+SPEC="$(read_flutter_spec)"
+SPEC_KIND="${SPEC%%:*}"
+SPEC_VALUE="${SPEC#*:}"
+echo "[session-start] CI の指定: $SPEC_KIND = $SPEC_VALUE"
+
+FLUTTER_DIR="${FLUTTER_HOME:-$HOME/.flutter-sdk}"
+
+# --- Flutter を用意する ---------------------------------------------------
+ensure_flutter() {
+  if command -v flutter >/dev/null 2>&1; then
+    echo "[session-start] Flutter は導入済みです: $(command -v flutter)"
+    return 0
+  fi
+
+  if [ -x "$FLUTTER_DIR/bin/flutter" ]; then
+    echo "[session-start] 既存の SDK を再利用します: $FLUTTER_DIR"
+  else
+    echo "[session-start] Flutter SDK を取得します（数分かかります）…"
+    local branch="stable"
+    [ "$SPEC_KIND" = "channel" ] && branch="$SPEC_VALUE"
+    [ "$SPEC_KIND" = "version" ] && branch="$SPEC_VALUE"
+
+    rm -rf "$FLUTTER_DIR"
+    if ! git clone --depth 1 --branch "$branch" \
+        https://github.com/flutter/flutter.git "$FLUTTER_DIR" 2>&1 | tail -3; then
+      echo "[session-start] !! Flutter の取得に失敗しました。"
+      return 1
+    fi
+  fi
+
+  export PATH="$FLUTTER_DIR/bin:$PATH"
+
+  # root で clone すると git が所有者を警告して flutter が止まることがある
+  git config --global --add safe.directory "$FLUTTER_DIR" 2>/dev/null || true
+
+  # 後続のシェルでも使えるようにしておく
+  local line="export PATH=\"$FLUTTER_DIR/bin:\$PATH\""
+  for profile in "$HOME/.bashrc" "$HOME/.profile"; do
+    [ -f "$profile" ] || touch "$profile"
+    grep -qF "$FLUTTER_DIR/bin" "$profile" 2>/dev/null || echo "$line" >> "$profile"
+  done
+  # PATH を読まない経路のために、実体へのリンクも用意する
+  if [ -w /usr/local/bin ]; then
+    ln -sf "$FLUTTER_DIR/bin/flutter" /usr/local/bin/flutter 2>/dev/null || true
+    ln -sf "$FLUTTER_DIR/bin/dart" /usr/local/bin/dart 2>/dev/null || true
+  fi
+
+  flutter config --no-analytics >/dev/null 2>&1 || true
+  return 0
+}
+
+if ! ensure_flutter; then
+  echo "[session-start] Flutter を用意できませんでした。"
+  exit 1
+fi
+
+echo "[session-start] $(flutter --version 2>/dev/null | head -1)"
+
+# --- 依存の解決 -----------------------------------------------------------
+echo "[session-start] flutter pub get …"
+if ! flutter pub get >/dev/null 2>&1; then
+  echo "[session-start] !! flutter pub get に失敗しました。"
+  flutter pub get 2>&1 | tail -10
+  exit 1
+fi
+
+# --- Python ツールの依存 ---------------------------------------------------
+# tool/*.py が App Store Connect API を叩く。
+# コンテナ同梱の Debian 版 cryptography が壊れており、
+# import cryptography は通るのに import jwt で落ちるため、入れ直す。
+if command -v python3 >/dev/null 2>&1; then
+  if ! python3 -c "import jwt" >/dev/null 2>&1; then
+    echo "[session-start] Python の依存を入れ直します（cryptography / pyjwt）…"
+    python3 -m pip install --quiet --force-reinstall \
+      cryptography pyjwt requests pillow 2>&1 | tail -3 || \
+      python3 -m pip install --quiet --break-system-packages --force-reinstall \
+        cryptography pyjwt requests pillow 2>&1 | tail -3 || true
+  fi
+  if python3 -c "import jwt" >/dev/null 2>&1; then
+    echo "[session-start] Python: jwt を読み込めました。"
+  else
+    echo "[session-start] !! jwt を読み込めません。tool/*.py は動きません。"
+  fi
+fi
+
+echo "[session-start] 完了（$(( $(date +%s) - START_TS )) 秒）"
+exit 0

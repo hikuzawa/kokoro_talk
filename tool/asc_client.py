@@ -5,10 +5,22 @@
 前提:
     pip install pyjwt cryptography requests
 
+値の探し方（この順に見て、最初に見つかったものを使う）:
+
+    1. 環境変数              … クラウド環境とCIはこれ
+    2. 1Password の op:// 参照 … 手元だけ。op が無い環境では飛ばす
+    3. ファイルパス           … 最後の手段（{変数名}_FILE で指定）
+
+この順にしておくと、手元・CI・クラウドの3つで同じコードが動く。
+クラウド環境は 1Password に到達できないため、必ず環境変数が要る。
+
 環境変数（GitHub Secrets と同じ名前）:
     APP_STORE_CONNECT_API_KEY_ID       … キーID (例: ABC123DEFG)
     APP_STORE_CONNECT_API_KEY_ISSUER   … Issuer ID (UUID)
     APP_STORE_CONNECT_API_KEY_CONTENT  … .p8 の中身（PEM本文）
+
+このプロジェクトが使うのは **ビルド・配信用**（App Manager 以上）のキー。
+売上レポート用のキーでは通らない。
 """
 
 from __future__ import annotations
@@ -16,6 +28,8 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -34,6 +48,13 @@ API_BASE = 'https://api.appstoreconnect.apple.com'
 
 BUNDLE_ID = 'com.hikuzawa.kokorotalk'
 
+# 必要な値と、その説明（見つからないときの案内に使う）
+REQUIRED_SECRETS = {
+    'APP_STORE_CONNECT_API_KEY_ID': 'キーID（例: ABC123DEFG）',
+    'APP_STORE_CONNECT_API_KEY_ISSUER': 'Issuer ID（UUID）',
+    'APP_STORE_CONNECT_API_KEY_CONTENT': '.p8 ファイルの中身（PEM本文）',
+}
+
 
 class AscError(RuntimeError):
     pass
@@ -41,6 +62,92 @@ class AscError(RuntimeError):
 
 def log(message: str) -> None:
     print(message, flush=True)
+
+
+def _load_op_references() -> dict[str, str]:
+    """.devcontainer/secret-refs.env から op:// の参照を読む（値は入っていない）。"""
+    refs: dict[str, str] = {}
+    path = repo_root() / '.devcontainer' / 'secret-refs.env'
+    if not path.is_file():
+        return refs
+    for line in path.read_text(encoding='utf-8').splitlines():
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        name, value = line.split('=', 1)
+        value = value.strip()
+        if value.startswith('op://'):
+            refs[name.strip()] = value
+    return refs
+
+
+def _from_1password(reference: str) -> str | None:
+    """1Password から取り出す。op が無い環境（クラウド）では None を返す。"""
+    if not shutil.which('op'):
+        return None
+    try:
+        result = subprocess.run(
+            ['op', 'read', reference],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout.strip() or None
+
+
+def _from_file(name: str) -> str | None:
+    """{変数名}_FILE で指定されたファイルから読む。"""
+    path = os.environ.get(f'{name}_FILE', '').strip()
+    if not path:
+        return None
+    candidate = Path(path).expanduser()
+    if not candidate.is_file():
+        return None
+    return candidate.read_text(encoding='utf-8').strip() or None
+
+
+def resolve_secret(name: str, op_references: dict[str, str] | None = None) -> str | None:
+    """環境変数 → 1Password → ファイル の順に値を探す。"""
+    value = os.environ.get(name, '').strip()
+    if value:
+        return value
+
+    refs = op_references if op_references is not None else _load_op_references()
+    reference = refs.get(name)
+    if reference:
+        value = _from_1password(reference)
+        if value:
+            return value
+
+    return _from_file(name)
+
+
+def _missing_secrets_message(missing: list[str]) -> str:
+    lines = [
+        'App Store Connect のキーが見つかりません。',
+        '',
+        '不足しているもの:',
+    ]
+    for name in missing:
+        lines.append(f'  - {name} … {REQUIRED_SECRETS.get(name, "")}')
+    lines += [
+        '',
+        'どこに設定するか:',
+        '  クラウド環境 … 環境設定のシークレット欄に登録してください',
+        '                （1Password に到達できないため、環境変数が必須です）',
+        '  GitHub Actions … リポジトリの Secrets（登録済み）',
+        '  手元の端末   … 1Password から取り出す場合は次で実行できます',
+        '                  tool/with_secrets.sh python tool/check_storefront.py',
+        '                 ファイルから読む場合は次を指定してください',
+        '                  APP_STORE_CONNECT_API_KEY_CONTENT_FILE=/path/AuthKey_XXXX.p8',
+        '',
+        '使うキーの種類:',
+        '  ビルド・配信用（App Manager 以上）のキーです。',
+        '  売上レポート用のキーでは通りません。',
+    ]
+    return '\n'.join(lines)
 
 
 class AscClient:
@@ -54,30 +161,34 @@ class AscClient:
         self._token_expires_at = 0.0
 
     @classmethod
-    def from_environment(cls) -> 'AscClient':
-        key_id = os.environ.get('APP_STORE_CONNECT_API_KEY_ID', '').strip()
-        issuer_id = os.environ.get('APP_STORE_CONNECT_API_KEY_ISSUER', '').strip()
-        private_key = os.environ.get('APP_STORE_CONNECT_API_KEY_CONTENT', '').strip()
+    def create(cls) -> 'AscClient':
+        """環境変数 → 1Password → ファイル の順にキーを探して生成する。"""
+        refs = _load_op_references()
+        values = {name: resolve_secret(name, refs) for name in REQUIRED_SECRETS}
 
-        missing = [
-            name
-            for name, value in [
-                ('APP_STORE_CONNECT_API_KEY_ID', key_id),
-                ('APP_STORE_CONNECT_API_KEY_ISSUER', issuer_id),
-                ('APP_STORE_CONNECT_API_KEY_CONTENT', private_key),
-            ]
-            if not value
-        ]
+        missing = [name for name, value in values.items() if not value]
         if missing:
-            raise AscError('環境変数が設定されていません: ' + ', '.join(missing))
+            raise AscError(_missing_secrets_message(missing))
 
-        # GitHub Secrets に1行で格納されている場合に備えて改行を復元する
+        key_id = values['APP_STORE_CONNECT_API_KEY_ID']
+        issuer_id = values['APP_STORE_CONNECT_API_KEY_ISSUER']
+        private_key = values['APP_STORE_CONNECT_API_KEY_CONTENT']
+
+        # シークレット欄に1行で貼られた場合に備えて改行を復元する
         if '\\n' in private_key:
             private_key = private_key.replace('\\n', '\n')
         if 'BEGIN' not in private_key:
-            raise AscError('APP_STORE_CONNECT_API_KEY_CONTENT が .p8 のPEM形式ではありません。')
+            raise AscError(
+                'APP_STORE_CONNECT_API_KEY_CONTENT が .p8 のPEM形式ではありません。\n'
+                '「-----BEGIN PRIVATE KEY-----」から始まる中身を貼ってください。'
+            )
 
         return cls(key_id, issuer_id, private_key)
+
+    # 以前の名前。既存の呼び出しが残っていても動くようにしておく。
+    @classmethod
+    def from_environment(cls) -> 'AscClient':
+        return cls.create()
 
     def _get_token(self) -> str:
         # トークンは最長20分。余裕をみて15分で作り直す。

@@ -1,5 +1,9 @@
 # こころトーク (Kokoro Talk)
 
+> **作業を始める前に [STATUS.md](STATUS.md) を読んでください。**
+> いまどこまで進んでいて、次に何をすべきかが書いてあります。
+> 開発ルールは [AGENTS.md](AGENTS.md)。
+
 言葉での意思伝達が難しいお子様（自閉症スペクトラム、発達障害、言語遅滞など）と、
 その保護者・支援者のための絵カードコミュニケーション（AAC）アプリです。
 
@@ -113,3 +117,5 @@ flutter build appbundle --release
 | [docs/5_how_to_start.md](docs/5_how_to_start.md) | セットアップ手順 |
 | [docs/6_release_checklist.md](docs/6_release_checklist.md) | **リリースチェックリスト** |
 | [docs/7_cloud_dev.md](docs/7_cloud_dev.md) | クラウド開発環境（Codespaces） |
+| [AGENTS.md](AGENTS.md) | 開発ルール・設計上の約束 |
+| [STATUS.md](STATUS.md) | 進捗と次にやること |

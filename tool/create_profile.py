@@ -63,7 +63,7 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        client = AscClient.from_environment()
+        client = AscClient.create()
 
         bundle = find_bundle(client)
         log(f"Bundle ID: {BUNDLE_ID} (id={bundle['id']})")

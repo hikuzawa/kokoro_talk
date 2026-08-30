@@ -436,7 +436,7 @@ def main() -> int:
         log('文字数の確認:')
         validate_lengths()
 
-        client = AscClient.from_environment()
+        client = AscClient.create()
         app = find_app(client)
         app_id = app['id']
         log(f"\nアプリ: {app['attributes'].get('name')} / id={app_id}")

@@ -19,7 +19,7 @@ from asc_client import AscClient, AscError, BUNDLE_ID, log  # noqa: E402
 
 def main() -> int:
     try:
-        client = AscClient.from_environment()
+        client = AscClient.create()
 
         log('=== Bundle ID（App ID） ===')
         bundle_ids = client.get_all('/v1/bundleIds', {'limit': 200})

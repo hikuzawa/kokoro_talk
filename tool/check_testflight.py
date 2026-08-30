@@ -26,7 +26,7 @@ from asc_client import AscClient, AscError, find_app, log  # noqa: E402
 
 def main() -> int:
     try:
-        client = AscClient.from_environment()
+        client = AscClient.create()
         app = find_app(client)
         app_id = app['id']
         log(f"アプリ: {app['attributes'].get('name')} / id={app_id}\n")

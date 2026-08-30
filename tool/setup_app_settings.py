@@ -275,7 +275,7 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        client = AscClient.from_environment()
+        client = AscClient.create()
         app = find_app(client)
         app_id = app['id']
         log(f"アプリ: {app['attributes'].get('name')} / id={app_id}")
