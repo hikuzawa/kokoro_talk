@@ -48,6 +48,9 @@ SPEC="$(read_flutter_spec)"
 SPEC_KIND="${SPEC%%:*}"
 SPEC_VALUE="${SPEC#*:}"
 echo "[session-start] CI の指定: $SPEC_KIND = $SPEC_VALUE"
+if [ -n "${FLUTTER_STORAGE_BASE_URL:-}" ]; then
+  echo "[session-start] SDKの取得元: $FLUTTER_STORAGE_BASE_URL（ミラー指定あり）"
+fi
 
 FLUTTER_DIR="${FLUTTER_HOME:-$HOME/.flutter-sdk}"
 
@@ -107,9 +110,11 @@ if ! VERSION_OUTPUT="$(flutter --version 2>&1)"; then
   echo "[session-start] !! flutter の初期化に失敗しました。"
   echo "$VERSION_OUTPUT" | tail -15
   echo ""
-  echo "[session-start] 宛先が許可されていない可能性があります。"
+  echo "[session-start] 確認する点:"
   echo "  Flutter は初回に Dart SDK を storage.googleapis.com から取得します。"
-  echo "  この宛先が塞がれていると、ここで止まります。"
+  echo "  この宛先は既定で許可されているため、通常はここで止まりません。"
+  echo "  それでも取得できない場合は、ミラーを指定できます:"
+  echo "    export FLUTTER_STORAGE_BASE_URL=<ミラーのURL>"
   exit 1
 fi
 echo "[session-start] $(echo "$VERSION_OUTPUT" | head -1)"

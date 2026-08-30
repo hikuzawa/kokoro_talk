@@ -16,7 +16,8 @@ flutter pub get                 # 依存の取得
 dart run build_runner build --delete-conflicting-outputs   # card_model.g.dart の再生成
 ```
 
-App Store Connect の操作（キーの渡し方は下記）:
+App Store Connect の操作。**手元の Windows からのみ直接実行できる**
+（クラウドからは宛先が塞がれているため、下記のワークフロー経由）:
 
 ```bash
 tool/with_secrets.sh python tool/check_storefront.py    # 販売地域・価格
@@ -51,8 +52,8 @@ GitHub Codespaces 用の `.devcontainer/` も残っているが、現在は使�
 | `flutter analyze` | |
 | `flutter test` | |
 | `flutter build web` | 動作確認用。ストアには使わない |
-| App Store Connect の操作 | `tool/*.py`。環境変数にキーが要る |
 | CI の起動と結果確認 | `gh workflow run` / `gh run view` |
+| App Store Connect の操作 | **ワークフロー経由でのみ**（直接は叩けない） |
 
 ### できないこと
 
@@ -60,7 +61,8 @@ GitHub Codespaces 用の `.devcontainer/` も残っているが、現在は使�
 |---|---|---|
 | **iOS の実ビルド** | macOS が必要 | `iOS Auto Release to App Store` ワークフロー |
 | **実機での確認** | 端末が無い | TestFlight で手元の実機に配信して確認 |
-| **1Password へのアクセス** | 宛先が許可されていない | 環境変数にキーを登録する（下記） |
+| **1Password へのアクセス** | 宛先が許可されていない | 鍵が要る作業はワークフロー経由（下記） |
+| **App Store Connect API を直接叩く** | `api.appstoreconnect.apple.com` が塞がれている（403） | 手動実行ワークフローを使う |
 | **Android エミュレータ** | 仮想化が使えない | `Capture Screenshots` ワークフロー |
 
 `op` コマンドは配布元にも到達できないため、**インストールすらできない**。
@@ -68,7 +70,12 @@ GitHub Codespaces 用の `.devcontainer/` も残っているが、現在は使�
 
 ### 鍵の渡し方
 
-環境作成画面の**シークレット欄**に、次の名前で登録する。
+**クラウド環境への登録は現状不要。**
+`api.appstoreconnect.apple.com` が塞がれているため、鍵があっても叩けない。
+App Store Connect を触るときは `gh workflow run` で
+手動実行ワークフローを起動する（キーは Actions の Secrets から渡る）。
+
+将来必要になった場合、環境作成画面の**シークレット欄**に次の名前で登録する。
 
 | 変数名 | 値の入手元（1Password） |
 |---|---|

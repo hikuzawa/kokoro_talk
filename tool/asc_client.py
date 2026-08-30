@@ -12,7 +12,10 @@
     3. ファイルパス           … 最後の手段（{変数名}_FILE で指定）
 
 この順にしておくと、手元・CI・クラウドの3つで同じコードが動く。
-クラウド環境は 1Password に到達できないため、必ず環境変数が要る。
+1Password に到達できない環境（クラウド・CI）では環境変数が使われる。
+
+なお Claude Code のクラウド環境からは api.appstoreconnect.apple.com 自体が
+塞がれている（403）ため、ここを直接実行できるのは手元とCIだけ。
 
 環境変数（GitHub Secrets と同じ名前）:
     APP_STORE_CONNECT_API_KEY_ID       … キーID (例: ABC123DEFG)
@@ -135,8 +138,10 @@ def _missing_secrets_message(missing: list[str]) -> str:
     lines += [
         '',
         'どこに設定するか:',
-        '  クラウド環境 … 環境設定のシークレット欄に登録してください',
-        '                （1Password に到達できないため、環境変数が必須です）',
+        '  クラウド環境 … 鍵を登録しても叩けません（宛先が塞がれており403）。',
+        '                GitHub Actions の手動実行ワークフローを使ってください。',
+        '                  gh workflow run "Check TestFlight (配信状態の確認)" --repo hikuzawa/kokoro_talk',
+        '                一覧は docs/7_cloud_dev.md の3章。',
         '  GitHub Actions … リポジトリの Secrets（登録済み）',
         '  手元の端末   … 1Password から取り出す場合は次で実行できます',
         '                  tool/with_secrets.sh python tool/check_storefront.py',

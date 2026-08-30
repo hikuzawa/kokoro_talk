@@ -73,6 +73,21 @@ App Store Connect の API キーは**アカウント全体**に対して発行�
 2026-08-30 に現役キーへ登録し直し済み。同じことが起きたときに気づけるよう、
 `tool/asc_client.py` は 401 / 403 で確認すべき点を表示するようにした。
 
+### クラウドから `tool/*.py` は実行できない
+
+`api.appstoreconnect.apple.com` がクラウド環境では既定で塞がれている（403）。
+**シークレット欄に鍵を登録しても状況は変わらないので、登録しなくてよい。**
+
+App Store Connect を触りたいときは、GitHub Actions の手動実行ワークフローを使う。
+8つのツールすべてに対応するものが用意してある（一覧は
+[docs/7_cloud_dev.md](docs/7_cloud_dev.md) の3章）。
+
+```bash
+gh workflow run "Check TestFlight (配信状態の確認)" --repo hikuzawa/kokoro_talk
+```
+
+手元の Windows からなら `tool/with_secrets.sh python tool/xxx.py` で直接叩ける。
+
 ---
 
 ## 済んでいること
@@ -108,6 +123,8 @@ App Store Connect の API キーは**アカウント全体**に対して発行�
 セッション開始時に Flutter が自動で用意される。手元の Windows も今までどおり動く。
 
 GitHub Codespaces 用の `.devcontainer/` も残っているが未使用。別物で課金枠も違う。
+
+詳細は [docs/7_cloud_dev.md](docs/7_cloud_dev.md)。
 
 ---
 

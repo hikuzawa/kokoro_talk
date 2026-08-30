@@ -24,12 +24,17 @@
 ## 1. 使いはじめ方
 
 1. claude.ai/code で `hikuzawa/kokoro_talk` の環境を作る
-2. **シークレット欄に3つ登録**（下記）
-3. セッションを開始する
+2. セッションを開始する
+
+シークレットの登録は要りません（4章）。
 
 セッション開始時に [`.claude/hooks/session-start.sh`](../.claude/hooks/session-start.sh)
 が自動で走り、Flutter SDK を用意して `flutter pub get` まで済ませます。
 **初回は SDK の取得に数分かかります。** 2回目以降は導入済みなら再取得しません。
+
+Flutter は初回に Dart SDK を `storage.googleapis.com` から取得しますが、
+**この宛先は既定の許可リストに入っている**ため、そのまま通ります。
+万一ミラーが要る場合は `FLUTTER_STORAGE_BASE_URL` を設定してください。
 
 手元の Windows では、このフックは何もせずに終了します
 （`CLAUDE_CODE_REMOTE` が無いため）。
@@ -56,8 +61,8 @@
 | `flutter analyze` | |
 | `flutter test` | 25件 |
 | `flutter build web` | 動作確認用。ストアには使わない |
-| App Store Connect の操作 | `tool/*.py`。シークレット欄の登録が要る |
 | CI の起動と結果確認 | `gh workflow run` / `gh run view` |
+| App Store Connect の操作 | **ワークフロー経由で**（下記） |
 
 **できないこと**
 
@@ -65,7 +70,8 @@
 |---|---|---|
 | **iOS の実ビルド** | macOS が必要 | `iOS Auto Release to App Store` ワークフロー |
 | **実機での確認** | 端末が無い | TestFlight で手元の実機に配信して確認 |
-| **1Password へのアクセス** | 宛先が許可されていない | シークレット欄に登録（下記） |
+| **1Password へのアクセス** | 宛先が許可されていない | 鍵が要る作業はワークフロー経由（下記） |
+| **App Store Connect API を直接叩く** | `api.appstoreconnect.apple.com` が塞がれている（403） | **ワークフロー経由で実行**（下記） |
 | **Android エミュレータ** | 仮想化が使えない | `Capture Screenshots` ワークフロー |
 
 `op` コマンドは配布元（`cache.agilebits.com`）にも到達できないため、
@@ -73,7 +79,52 @@
 
 ---
 
-## 3. シークレットの登録
+## 3. App Store Connect を触るとき
+
+**クラウドから `tool/*.py` を直接実行することはできません。**
+`api.appstoreconnect.apple.com` が既定で塞がれており、403 になります。
+シークレットを環境変数に登録しても、この制限は変わりません。
+
+代わりに、**GitHub Actions の手動実行ワークフロー**を使います。
+すべてのツールに対応するものが用意済みです。
+
+| やりたいこと | ワークフロー | 中身 |
+|---|---|---|
+| 配信状態の確認 | `Check TestFlight (配信状態の確認)` | `tool/check_testflight.py` |
+| 販売地域・価格の確認 | `Check Storefront (販売地域・価格の確認)` | `tool/check_storefront.py` |
+| 署名の確認 | `Check iOS Signing (署名設定の確認)` | `tool/check_signing.py` |
+| 課金商品の登録 | `Create In-App Purchase (買い切り商品の登録)` | `tool/create_iap.py` |
+| 掲載情報の登録 | `Setup App Store Metadata (ストア掲載情報の登録)` | `tool/setup_app_metadata.py` |
+| 価格・カテゴリ・年齢制限 | `Setup App Settings (価格・カテゴリ・年齢制限)` | `tool/setup_app_settings.py` |
+| 内部テストの準備 | `Setup TestFlight (内部テストの準備)` | `tool/setup_testflight.py` |
+| プロファイルの作成 | `Create iOS Provisioning Profile (プロファイルの作成)` | `tool/create_profile.py` |
+
+```bash
+gh workflow run "Check TestFlight (配信状態の確認)" --repo hikuzawa/kokoro_talk
+gh run list --repo hikuzawa/kokoro_talk --workflow "check_testflight.yml" --limit 1
+gh run view <run-id> --repo hikuzawa/kokoro_talk --log
+```
+
+状態を変えるものは `dry_run` の入力を持っています。**まず確認だけ実行**してください。
+
+キーは **GitHub Actions の Secrets** から渡ります（登録済み）。
+クラウド環境のシークレット欄とは別管理です。
+
+> Actions が請求上限で止まっている間は、この経路も使えません。
+> 手元の Windows からなら `tool/with_secrets.sh` で直接実行できます。
+
+---
+
+## 4. シークレットの登録（現状は不要）
+
+`api.appstoreconnect.apple.com` が塞がれているため、
+**クラウド環境に鍵を登録しても、いまできることは増えません。**
+実装・`analyze`・`test` は鍵なしで動きます。
+
+以下は、将来この宛先が許可された場合や、
+Apple 以外の API を叩くツールを足した場合のための記録です。
+
+### 登録するもの
 
 環境作成画面の**シークレット欄**に、次の名前で登録します。
 値は 1Password からコピーしてください。
@@ -104,14 +155,9 @@
 `tool/asc_client.py` が復元するので気にしなくて構いません。
 別のツールを足すときは同じ処理を入れてください。
 
-### 登録しなくても始められます
-
-実装・`analyze`・`test` は鍵なしで動きます。
-シークレットが要るのは `tool/*.py` で App Store Connect を触るときだけです。
-
 ---
 
-## 4. 鍵の探し方（実装）
+## 5. 鍵の探し方（実装）
 
 [`tool/asc_client.py`](../tool/asc_client.py) が次の順に探します。
 この順にしてあるので、**手元・CI・クラウドで同じコードが動きます。**
@@ -137,7 +183,7 @@ tool/with_secrets.sh python tool/check_storefront.py
 
 ---
 
-## 5. クラウドから状況を確認する
+## 6. クラウドから状況を確認する
 
 ```bash
 flutter analyze
@@ -156,7 +202,7 @@ gh run view <run-id> --repo hikuzawa/kokoro_talk --log-failed
 
 ---
 
-## 6. 費用について
+## 7. 費用について
 
 Claude Code のクラウド環境は GitHub の枠を使いません。
 ただし **GitHub Actions** は別で、以下を消費します。

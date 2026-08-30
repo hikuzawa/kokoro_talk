@@ -2,7 +2,7 @@
 # App Store Connect のキーを用意してコマンドを実行する。
 #
 # 探す順番:
-#   1. 環境変数            … 既に入っていればそのまま実行（クラウド環境とCIはこれ）
+#   1. 環境変数            … 既に入っていればそのまま実行（CIはこれ）
 #   2. 1Password の op://  … 手元だけ。op が無ければ飛ばす
 #   3. ファイル            … {変数名}_FILE で指定
 #
@@ -58,8 +58,11 @@ $(printf '  - %s\n' "${missing[@]}")
 どこに設定するか:
 
   クラウド環境（Claude Code の web / iOSアプリ）
-    環境設定のシークレット欄に、上の変数名で登録してください。
-    この環境からは 1Password に到達できないため、環境変数が必須です。
+    ここでは鍵を登録しても意味がありません。
+    api.appstoreconnect.apple.com が塞がれており 403 になります。
+    代わりに GitHub Actions の手動実行ワークフローを使ってください:
+      gh workflow run "Check TestFlight (配信状態の確認)" --repo hikuzawa/kokoro_talk
+    一覧は docs/7_cloud_dev.md の3章にあります。
 
   GitHub Actions
     リポジトリの Secrets（登録済み）。
