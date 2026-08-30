@@ -17,7 +17,7 @@
 	<key>provisioningProfiles</key>
 	<dict>
 		<key>com.hikuzawa.kokorotalk</key>
-		<string>App Store Profile</string>
+		<string>kokoro-talk app store</string>
 	</dict>
 </dict>
 </plist>

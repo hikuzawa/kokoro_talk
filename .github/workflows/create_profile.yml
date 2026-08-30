@@ -1,0 +1,30 @@
+name: Create iOS Provisioning Profile (プロファイルの作成)
+
+# App Store 配布用のプロビジョニングプロファイルを作成し、
+# Base64 の内容をアーティファクトとして出力します。
+# 出力を GitHub Secrets の IOS_PROVISION_BASE64 に登録してください。
+on:
+  workflow_dispatch:
+
+jobs:
+  create_profile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyjwt cryptography requests
+      - name: Create provisioning profile
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER }}
+          APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+        run: python tool/create_profile.py --out profile_base64.txt
+
+      - name: Upload profile
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios_provision_base64
+          path: profile_base64.txt
+          retention-days: 1
