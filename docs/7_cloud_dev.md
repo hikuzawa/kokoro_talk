@@ -197,7 +197,7 @@ tool/with_secrets.sh python tool/check_storefront.py
 
 まだ一度もクラウドから開いていないため、次の2点が未確認です。
 
-**1. フックが通るか**
+### 1. フックが通るか
 
 起動ログに所要時間まで出ます。他プロジェクトでは 69〜79 秒でした。
 
@@ -205,15 +205,38 @@ tool/with_secrets.sh python tool/check_storefront.py
 [session-start] 完了（NN 秒）
 ```
 
-**2. `/flutter-dev` で始まるスキルが補完に出るか**
+### 2. `/flutter-dev` が補完に出るか
 
-`hikuzawa/claude-skills`（private）をクラウドから取得できるかによります。
+`hikuzawa/claude-skills`（private）をクラウドから取得できるかの確認です。
 
-- 出る → 各プロジェクトの初回セットアップをクラウドでは省ける
-- 出ない → このフックにプラグインの導入を足す必要がある
+**クラウドは手元の `~/.claude/` を一切見ません。** リポジトリの中身だけが
+読まれるため、[`.claude/settings.json`](../.claude/settings.json) に
+宣言が必要です（登録済み）。
 
-このリポジトリ側には参照を持っていません（`.claude/settings.json` は
-フックの登録のみ）。ユーザー側の設定を引き継げるかどうかの確認です。
+```json
+"extraKnownMarketplaces": { "hikuzawa-skills": { ... } },
+"enabledPlugins": ["flutter-dev@hikuzawa-skills"]
+```
+
+出れば、各プロジェクトの初回セットアップをクラウドでは省けます。
+
+**出なかった場合は、ここで止めずに次を実行して切り分けます。**
+
+```bash
+claude plugin list
+```
+
+| `flutter-dev@hikuzawa-skills` が | 原因 | 対処 |
+|---|---|---|
+| **ある** | 読み込みの問題 | プラグインは取得できている。読み込み側を見る |
+| **無い** | 取得の問題（トークンのスコープ） | 下記 |
+
+private のマーケットプレイスを引くには、`GH_TOKEN` に
+**`hikuzawa/claude-skills` の Contents: Read** が要ります。
+
+**作業対象のリポジトリだけにスコープを絞ると、エラーは出ず
+スキルが出てこないだけ**という壊れ方をします。黙って失敗するため、
+「宣言を書いたのに出ない」の原因として最初に疑うところです。
 
 ---
 

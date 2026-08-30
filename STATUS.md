@@ -134,7 +134,7 @@ GitHub Codespaces 用の `.devcontainer/` も残っているが未使用。別�
 |---|---|
 | `Capture Screenshots` ワークフロー | Actions の請求上限でジョブが起動しなかった。設定の問題ではない |
 | **クラウド環境での Flutter 導入** | 手元が Windows のため、Linux での取得を試せていない |
-| **`/flutter-dev` スキルがクラウドで使えるか** | `hikuzawa/claude-skills`（private）をクラウドから取得できるか未確認 |
+| **`/flutter-dev` スキルがクラウドで使えるか** | `.claude/settings.json` に宣言済み。private マーケットプレイスをクラウドから引けるかが未確認 |
 | Codespaces の初回起動 | 未使用のため未確認 |
 
 ### 最初のクラウドセッションでやること
@@ -145,9 +145,21 @@ GitHub Codespaces 用の `.devcontainer/` も残っているが未使用。別�
    （他プロジェクトでは 69〜79 秒）
 2. `/flutter-dev` と打って補完に出るか見る
    - 出る → 各プロジェクトの初回セットアップをクラウドでは省ける
-   - 出ない → `.claude/hooks/session-start.sh` にプラグインの導入を足す
+3. **出なかった場合は、そこで止めずに `claude plugin list` を実行する**
 
-どちらもフックのログと合わせて報告する。
+```bash
+claude plugin list
+```
+
+| `flutter-dev@hikuzawa-skills` が | 原因 |
+|---|---|
+| ある | 読み込みの問題 |
+| 無い | 取得の問題。`GH_TOKEN` に `hikuzawa/claude-skills` の Contents: Read が要る |
+
+**スコープが足りないとエラーは出ず、スキルが出てこないだけ**になる。
+作業対象のリポジトリだけにトークンを絞っているとこうなる。
+
+3つともフックのログと合わせて報告する。
 
 Actions の請求上限は **Settings > Billing & plans** で確認する。
 macOS ランナーは消費が10倍なので、iOSビルドの回しすぎに注意。
