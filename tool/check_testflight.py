@@ -98,10 +98,18 @@ def main() -> int:
             )
 
         log('\n--- まとめ ---')
+        assigned_testers = sum(
+            len(client.get_all(f"/v1/betaGroups/{g['id']}/betaTesters")) for g in assigned
+        )
+
         if state != 'VALID':
             log('  まだインストールできません（ビルドの処理が終わっていません）。')
-        elif assigned:
+        elif assigned and (assigned_testers or testers):
             log('  インストールできる状態です。TestFlight アプリから取得してください。')
+        elif assigned:
+            log('  ビルドはグループに割り当て済みですが、テスターが0人です。')
+            log('  自分をテスターとして追加すると、TestFlight に表示されます。')
+            log('  （追加すると招待メールが届きます）')
         elif not all_groups:
             log('  ビルドは有効ですが、テスターグループがありません。')
             log('  App Store Connect > TestFlight で内部テストグループを作り、')
