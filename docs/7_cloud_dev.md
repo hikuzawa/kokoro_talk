@@ -98,24 +98,25 @@ Flutter は画面全体を1つの描画面として扱うため、`uiautomator` 
 
 ### 3-1. 1Password 側
 
-保管庫 `Developer` に、アプリごとのアイテムを作ります。
-**他プロジェクトと混ざらないよう、アイテム名にアプリ名を含めてください。**
+**App Store Connect の API キーはアカウント全体に対して発行されるもので、
+アプリごとには分かれていません。** すでに登録済みのものをそのまま使います。
 
-| アイテム名 | フィールド | 中身 |
+| 保管庫 | アイテム | フィールド |
 |---|---|---|
-| `kokoro_talk ASC API Key` | `key_id` | App Store Connect のキーID |
-| | `issuer_id` | Issuer ID |
-| | `private_key` | `.p8` ファイルの中身 |
+| `release-secrets` | `app-store-connect-api-key` | `key_id` / `issuer_id` / `private_key` |
+
+**プロジェクトごとに複製しないでください。** キーを更新したときに
+どれが現役か分からなくなり、失効したキーを掴んだままになります。
 
 参照先は [`.devcontainer/secret-refs.env`](../.devcontainer/secret-refs.env) に書いてあります
-（値そのものは入っていません）。別の名前にしたい場合はこのファイルを書き換えてください。
+（値そのものは入っていません）。
 
 ### 3-2. サービスアカウントの作成
 
 Codespace には画面が無いので、対話ログインではなくサービスアカウントを使います。
 
 1. 1Password で **Developer Tools > Service Accounts** からサービスアカウントを作成
-2. 保管庫 `Developer` への**読み取り権限**だけを付与
+2. 保管庫 `release-secrets` への**読み取り権限**だけを付与
 3. 発行されたトークンを控える
 
 ### 3-3. GitHub 側
@@ -166,17 +167,18 @@ Python のパッケージは `.venv` に入れます（システム側を汚さ�
 |---|---|---|
 | `devcontainer.json` の `name` | `kokoro_talk (Flutter)` | プロジェクト名に |
 | `devcontainer.json` の `mounts` のボリューム名 | `kokoro-talk-pub-cache` | **プロジェクトごとに固有の名前に。同じ名前だとキャッシュを共有してしまいます** |
-| `.devcontainer/secret-refs.env` の `op://` 参照 | `kokoro_talk ASC API Key` | プロジェクト名を含む別アイテムに |
 | `setup.sh` 内のリポジトリ名 | `hikuzawa/kokoro_talk` | 対象リポジトリに |
 
-**共有してよいもの**
+**そのまま共有するもの（複製しない）**
 
-- `OP_SERVICE_ACCOUNT_TOKEN`（同じサービスアカウントを使い回せます）
-- 1Password の保管庫（`Developer`）— アイテム名さえ分けてあれば衝突しません
+- `OP_SERVICE_ACCOUNT_TOKEN`
+- 1Password の `release-secrets/app-store-connect-api-key`
+  — **App Store Connect のキーはアカウント全体のものです。**
+  　アプリごとに item を作ると、キーを更新したときにどれが現役か分からなくなります
 
 > Codespace 自体はリポジトリごとに独立しているため、
 > 同時に複数のプロジェクトを開いても干渉しません。
-> 注意が必要なのは **Docker ボリューム名** と **1Password のアイテム名**の2つだけです。
+> 実際に注意が要るのは **Docker ボリューム名**だけです。
 
 Flutter 以外のプロジェクト（Python など）では `image` を差し替えてください。
 

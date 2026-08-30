@@ -150,6 +150,28 @@ def _missing_secrets_message(missing: list[str]) -> str:
     return '\n'.join(lines)
 
 
+def _auth_hint(status_code: int) -> str:
+    """401 / 403 は原因が読み取りにくいので、確認すべき点を添える。"""
+    if status_code == 401:
+        return (
+            '\n\n認証に失敗しています。次を確認してください。\n'
+            '  - キーが失効していないか'
+            '（App Store Connect > ユーザーとアクセス > 統合）\n'
+            '    古いキーを登録したままだと、ある日突然ここで落ちます。\n'
+            '  - key_id / issuer_id / private_key が同じキーの組か\n'
+            '  - .p8 の中身が途中で切れていないか'
+        )
+    if status_code == 403:
+        return (
+            '\n\n権限が足りません。キーの種類が違う可能性があります。\n'
+            '  - ビルド・配信用（App Manager 以上）のキーが必要です\n'
+            '  - 売上レポート用（Finance）のキーではここは通りません\n'
+            '  - /v1/apps はどちらのキーでも通るため、\n'
+            '    このエンドポイントで初めて違いが出ます'
+        )
+    return ''
+
+
 class AscClient:
     """App Store Connect API の薄いクライアント。"""
 
@@ -245,7 +267,10 @@ class AscClient:
                 f"  - {e.get('title')}: {e.get('detail')}"
                 for e in payload.get('errors', [])
             )
-            raise AscError(f'{method} {path} -> {response.status_code}\n{details or payload}')
+            hint = _auth_hint(response.status_code)
+            raise AscError(
+                f'{method} {path} -> {response.status_code}\n{details or payload}{hint}'
+            )
 
         return payload
 

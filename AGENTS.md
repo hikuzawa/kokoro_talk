@@ -67,16 +67,24 @@ Claude Code の web / iOSアプリからも作業できる。
 
 環境作成画面の**シークレット欄**に、次の名前で登録する。
 
-| 変数名 | 値の入手元 |
+| 変数名 | 値の入手元（1Password） |
 |---|---|
-| `APP_STORE_CONNECT_API_KEY_ID` | 1Password → `kokoro_talk ASC API Key` → `key_id` |
-| `APP_STORE_CONNECT_API_KEY_ISSUER` | 同上 → `issuer_id` |
-| `APP_STORE_CONNECT_API_KEY_CONTENT` | 同上 → `private_key`（`.p8` の中身をそのまま） |
+| `APP_STORE_CONNECT_API_KEY_ID` | `op://release-secrets/app-store-connect-api-key/key_id` |
+| `APP_STORE_CONNECT_API_KEY_ISSUER` | 同 → `issuer_id` |
+| `APP_STORE_CONNECT_API_KEY_CONTENT` | 同 → `private_key`（`.p8` の中身をそのまま） |
+
+**このキーはアカウント全体のもので、アプリごとには分かれていない。**
+他プロジェクトと同じ item を参照する。プロジェクトごとに複製しないこと。
 
 **使うのはビルド・配信用（App Manager 以上）のキー。**
-売上レポート用のキーでは、このプロジェクトが叩くエンドポイントは通らない。
+売上レポートには Finance 権限の別キーが要る。逆に売上用のキーで
+ビルド系を叩くと 403 になる。
 `/v1/apps` はどちらのキーでも 200 を返すため、
 本番のエンドポイントを叩くまで違いが見えない点に注意。
+
+.p8 をシークレット欄に貼るとき、**改行が1行に潰れることがある**。
+`tool/asc_client.py` が復元するので貼り方は気にしなくてよいが、
+別のツールを足すときは同じ処理を入れること。
 
 キーの探し方は次の順（`tool/asc_client.py`）。この順にしてあるので、
 手元・CI・クラウドで同じコードが動く。
