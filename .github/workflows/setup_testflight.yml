@@ -1,0 +1,39 @@
+name: Setup TestFlight (内部テストの準備)
+
+# 内部テストグループを作り、最新ビルドを割り当てます。
+# テスターの追加は招待メールを伴うため、明示的に指定したときだけ行います。
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '確認のみ（変更せず現状だけ表示）'
+        type: boolean
+        default: true
+      add_tester:
+        description: 'テスターに追加するメールアドレス（招待メールが送信されます。空欄なら追加しません）'
+        type: string
+        default: ''
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pyjwt cryptography requests
+      - name: Setup TestFlight internal testing
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER }}
+          APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS="--dry-run"
+          fi
+          if [ -n "${{ inputs.add_tester }}" ]; then
+            ARGS="$ARGS --add-tester ${{ inputs.add_tester }}"
+          fi
+          python tool/setup_testflight.py $ARGS
