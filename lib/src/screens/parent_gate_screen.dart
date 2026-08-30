@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../config/app_config.dart';
 import '../theme/aura_theme.dart';
 
 /// 保護者確認（ペアレンタルゲート）画面。
@@ -47,9 +48,15 @@ class _ParentGateScreenState extends State<ParentGateScreen> {
   }
 
   void _newQuestion() {
-    // 合計が2桁になる組み合わせにして、当てずっぽうでの突破を難しくします。
-    _left = 3 + _random.nextInt(7); // 3〜9
-    _right = 3 + _random.nextInt(7); // 3〜9
+    if (AppConfig.screenshotMode) {
+      // 撮影用ビルドでは自動操作で突破できるよう出題を固定する（答えは7）
+      _left = 3;
+      _right = 4;
+    } else {
+      // 合計が2桁になる組み合わせにして、当てずっぽうでの突破を難しくします。
+      _left = 3 + _random.nextInt(7); // 3〜9
+      _right = 3 + _random.nextInt(7); // 3〜9
+    }
     _input = '';
     _hasError = false;
   }

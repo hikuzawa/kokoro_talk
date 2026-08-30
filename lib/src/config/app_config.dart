@@ -26,6 +26,17 @@ class AppConfig {
   static const String privacyPolicyUrl =
       String.fromEnvironment('PRIVACY_POLICY_URL', defaultValue: '');
 
+  /// スクリーンショット撮影用モード。
+  ///
+  /// `--dart-define=SCREENSHOT_MODE=true` を付けてビルドしたときだけ有効になります。
+  /// 指定しなければ常に false なので、ストアに出すビルドには影響しません。
+  ///
+  /// 有効時の挙動:
+  /// - プレミアム機能を解放した状態にする（分析レポート等を撮影するため）
+  /// - 保護者確認の計算問題を固定にする（自動操作で突破できるようにするため）
+  static const bool screenshotMode =
+      bool.fromEnvironment('SCREENSHOT_MODE', defaultValue: false);
+
   // --- アプリ内課金（買い切り） ---
   static const String premiumProductName = 'ココロプレミアム';
 

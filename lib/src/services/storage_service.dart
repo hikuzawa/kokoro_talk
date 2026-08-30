@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+
+import '../config/app_config.dart';
 import '../models/card_model.dart';
 
 /// アプリ全体の永続化ストレージおよびデータベースの管理サービス。
@@ -288,6 +290,8 @@ class StorageService {
 
   /// プレミアム（買い切り）を購入済みか（デフォルト: false）
   bool isPremium() {
+    // 撮影用ビルドでのみ解放状態にする（通常ビルドでは常に false）
+    if (AppConfig.screenshotMode) return true;
     final box = Hive.box(_settingsBoxName);
     return box.get('is_premium', defaultValue: false) as bool;
   }

@@ -1,0 +1,92 @@
+name: Capture Screenshots (スクリーンショットの自動撮影)
+
+# Androidエミュレータでアプリを実際に操作し、ストア用のスクリーンショットを撮ります。
+# GitHub の Linux ランナーは KVM が使えるため、エミュレータを起動できます
+# （Codespace の中では KVM が無く起動しません）。
+on:
+  workflow_dispatch:
+    inputs:
+      upload_to_asc:
+        description: '撮影後 App Store Connect にも登録する'
+        type: boolean
+        default: false
+
+jobs:
+  capture:
+    name: Capture on emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: |
+          flutter pub get
+          pip install pillow
+
+      # エミュレータをハードウェア支援で動かすために必要
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # 撮影用ビルド。プレミアム解放と保護者確認の固定が有効になる。
+      - name: Build APK (screenshot mode)
+        run: |
+          flutter build apk --debug \
+            --target-platform android-x64 \
+            --dart-define=SCREENSHOT_MODE=true
+
+      - name: Capture screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install -r build/app/outputs/flutter-apk/app-debug.apk
+            bash tool/capture_screenshots.sh phone  store_assets/raw
+            bash tool/capture_screenshots.sh tablet store_assets/raw_ipad
+
+      - name: Convert to store sizes
+        run: python store_assets/build_screenshots.py
+
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots
+          path: |
+            store_assets/6.9-inch/
+            store_assets/6.5-inch/
+            store_assets/ipad-13inch/
+            store_assets/raw/
+            store_assets/raw_ipad/
+          retention-days: 14
+
+      - name: Upload to App Store Connect
+        if: ${{ inputs.upload_to_asc }}
+        env:
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER }}
+          APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
+        run: |
+          pip install pyjwt cryptography requests
+          python tool/setup_app_metadata.py --replace-screenshots
