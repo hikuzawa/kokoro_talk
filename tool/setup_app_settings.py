@@ -49,7 +49,6 @@ AGE_RATING = {
     'contests': 'NONE',
     'gamblingSimulated': 'NONE',
     'gunsOrOtherWeapons': 'NONE',
-    'healthOrWellnessTopics': 'NONE',
     'horrorOrFearThemes': 'NONE',
     'matureOrSuggestiveThemes': 'NONE',
     'medicalOrTreatmentInformation': 'NONE',
@@ -61,6 +60,7 @@ AGE_RATING = {
     'violenceRealisticProlongedGraphicOrSadistic': 'NONE',
     # はい / いいえ で答える項目
     'advertising': False,          # 広告は一切入れていない
+    'healthOrWellnessTopics': False,
     'ageAssurance': False,
     'gambling': False,
     'lootBox': False,
