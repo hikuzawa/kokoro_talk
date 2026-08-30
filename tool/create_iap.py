@@ -268,17 +268,43 @@ def describe_price_schedule(client: AscClient, iap_id: str) -> None:
         log(f'  価格の明細を取得できませんでした: {exc}')
 
 
-def describe_availability(client: AscClient, iap_id: str) -> None:
-    """商品が販売可能な地域を確認します（日本が含まれているか）。"""
+def app_territories(client: AscClient, app_id: str) -> list[str]:
+    """アプリ本体が販売されている地域のコード一覧を返します。"""
+    try:
+        payload = client.request(
+            'GET',
+            f'/v2/apps/{app_id}/appAvailability',
+            params={'include': 'territoryAvailabilities', 'limit[territoryAvailabilities]': 200},
+        )
+    except AscError as exc:
+        log(f'  アプリの販売地域を取得できませんでした: {exc}')
+        return []
+
+    codes: list[str] = []
+    for item in payload.get('included', []):
+        if item.get('type') != 'territoryAvailabilities':
+            continue
+        if not item.get('attributes', {}).get('available', True):
+            continue
+        territory = (item.get('relationships', {}).get('territory', {}).get('data') or {})
+        if territory.get('id'):
+            codes.append(territory['id'])
+    return codes
+
+
+def get_availability(client: AscClient, iap_id: str) -> dict[str, Any] | None:
     try:
         payload = client.request(
             'GET', f'/v2/inAppPurchases/{iap_id}/inAppPurchaseAvailability'
         )
-    except AscError as exc:
-        log(f'  販売地域を取得できませんでした: {exc}')
-        return
+    except AscError:
+        return None
+    return payload.get('data')
 
-    data = payload.get('data')
+
+def describe_availability(client: AscClient, iap_id: str) -> None:
+    """商品が販売可能な地域を確認します（日本が含まれているか）。"""
+    data = get_availability(client, iap_id)
     if not data:
         log('  販売地域が未設定です。')
         return
@@ -294,10 +320,49 @@ def describe_availability(client: AscClient, iap_id: str) -> None:
         codes = [t.get('id') for t in territories]
         log(f'  販売可能な地域: {len(codes)}件')
         log(f"  日本(JPN)を含む: {'はい' if 'JPN' in codes else 'いいえ'}")
-        if codes and len(codes) <= 10:
-            log(f'  内訳: {codes}')
     except AscError as exc:
         log(f'  地域一覧を取得できませんでした: {exc}')
+
+
+def ensure_availability(client: AscClient, app_id: str, iap_id: str) -> None:
+    """商品の販売地域を設定します（アプリ本体と同じ地域に合わせます）。
+
+    ここが未設定だと、ストアで商品を正しく取得できず、
+    商品の状態も MISSING_METADATA のままになります。
+    """
+    if get_availability(client, iap_id) is not None:
+        log('  販売地域は設定済みです。')
+        return
+
+    codes = app_territories(client, app_id)
+    if not codes:
+        log('  アプリの販売地域が取得できなかったため、日本(JPN)のみを設定します。')
+        codes = [BASE_TERRITORY]
+
+    log(f'  販売地域を{len(codes)}件設定します（日本を含む: '
+        f"{'はい' if BASE_TERRITORY in codes else 'いいえ'}）。")
+
+    client.request(
+        'POST',
+        '/v1/inAppPurchaseAvailabilities',
+        body={
+            'data': {
+                'type': 'inAppPurchaseAvailabilities',
+                'attributes': {'availableInNewTerritories': True},
+                'relationships': {
+                    'inAppPurchase': {
+                        'data': {'type': 'inAppPurchases', 'id': iap_id}
+                    },
+                    'availableTerritories': {
+                        'data': [
+                            {'type': 'territories', 'id': code} for code in codes
+                        ]
+                    },
+                },
+            }
+        },
+    )
+    log('  設定しました。')
 
 
 def has_price_schedule(client: AscClient, iap_id: str) -> bool:
@@ -404,6 +469,9 @@ def main() -> int:
             point = find_price_point(client, iap_id)
             create_price_schedule(client, iap_id, point['id'])
             log(f'  価格を {PRICE_JPY}円 に設定しました。')
+
+        log('  販売地域を確認します。')
+        ensure_availability(client, app_id, iap_id)
 
         if has_review_screenshot(client, iap_id):
             log('  審査用スクリーンショットは設定済みのため変更しませんでした。')
