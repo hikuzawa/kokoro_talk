@@ -135,6 +135,13 @@ def editable_app_info(client: AscClient, app_id: str) -> dict[str, Any]:
 
 
 def setup_categories(client: AscClient, app_info: dict[str, Any], dry_run: bool) -> None:
+    # 一覧レスポンスにはリレーションの中身が含まれないため、個別に取得し直す
+    detail = client.request(
+        'GET',
+        f"/v1/appInfos/{app_info['id']}",
+        params={'include': 'primaryCategory,secondaryCategory'},
+    )
+    app_info = detail.get('data', app_info)
     rels = app_info.get('relationships', {})
     current_primary = (rels.get('primaryCategory', {}).get('data') or {}).get('id')
     current_secondary = (rels.get('secondaryCategory', {}).get('data') or {}).get('id')
@@ -211,6 +218,11 @@ def setup_age_rating(client: AscClient, app_info: dict[str, Any], dry_run: bool)
         return
 
     current = declaration.get('attributes', {})
+    if dry_run:
+        log('  現在の申告内容:')
+        for key in sorted(current):
+            log(f'    {key} = {current[key]!r}')
+
     unset = [k for k, v in AGE_RATING.items() if current.get(k) != v]
     if not unset:
         log('  設定済みです。')
