@@ -47,7 +47,7 @@ bash .claude/hooks/session-start.sh
 （最後の手段）。ネットワークの許可設定が原因である可能性は低いです。
 
 手元の Windows では、このフックは何もせずに終了します
-（`CLAUDE_CODE_REMOTE` が無いため）。
+（`uname -s` が `MINGW64_NT-…` を返すため）。
 
 ### Flutter のバージョン
 
@@ -193,50 +193,65 @@ tool/with_secrets.sh python tool/check_storefront.py
 
 ---
 
-## 6. 最初のクラウドセッションで確認すること
+## 6. クラウドセッションを開いたら
 
-まだ一度もクラウドから開いていないため、次の2点が未確認です。
+2026-08-30 に実際に開いて確認した結果を反映しています。
+詳しい経緯は [STATUS.md](../STATUS.md) の「クラウド環境（2026-08-30 実測）」。
 
-### 1. フックが通るか
+### Flutter は自動で入ります（フック修正済み）
 
-起動ログに所要時間まで出ます。他プロジェクトでは 69〜79 秒でした。
+以前は判定を `CLAUDE_CODE_REMOTE` で行っていましたが、
+**フックが走る時点ではこの変数がまだ見えず**、35ms で素通りしていました
+（＝Flutter が入らない）。判定を OS（`uname -s` が Linux か）に変更済みです。
+
+起動ログにこう出れば成功です。実測 88 秒でした（他プロジェクトは 69〜79 秒）。
 
 ```text
+[session-start] 判定: Linux …
 [session-start] 完了（NN 秒）
 ```
 
-### 2. `/flutter-dev` が補完に出るか
-
-`hikuzawa/claude-skills`（private）をクラウドから取得できるかの確認です。
-
-**クラウドは手元の `~/.claude/` を一切見ません。** リポジトリの中身だけが
-読まれるため、[`.claude/settings.json`](../.claude/settings.json) に
-宣言が必要です（登録済み）。
-
-```json
-"extraKnownMarketplaces": { "hikuzawa-skills": { ... } },
-"enabledPlugins": ["flutter-dev@hikuzawa-skills"]
-```
-
-出れば、各プロジェクトの初回セットアップをクラウドでは省けます。
-
-**出なかった場合は、ここで止めずに次を実行して切り分けます。**
+**出ていなければ、手動で叩いてください。**
 
 ```bash
-claude plugin list
+bash .claude/hooks/session-start.sh
 ```
 
-| `flutter-dev@hikuzawa-skills` が | 原因 | 対処 |
-|---|---|---|
-| **ある** | 読み込みの問題 | プラグインは取得できている。読み込み側を見る |
-| **無い** | 取得の問題（トークンのスコープ） | 下記 |
+明示的に止めたいときは `KOKORO_SKIP_SESSION_SETUP=1` を立てます。
 
-private のマーケットプレイスを引くには、`GH_TOKEN` に
-**`hikuzawa/claude-skills` の Contents: Read** が要ります。
+### 共有スキルは手動で入れる必要があります
 
-**作業対象のリポジトリだけにスコープを絞ると、エラーは出ず
-スキルが出てこないだけ**という壊れ方をします。黙って失敗するため、
-「宣言を書いたのに出ない」の原因として最初に疑うところです。
+**`.claude/settings.json` の `extraKnownMarketplaces` /
+`enabledPlugins` は自動では反映されません。** セッション開始時点では
+`claude plugin marketplace list` が `No marketplaces configured` になります。
+
+さらに、`hikuzawa/claude-skills` が**セッションの GitHub アクセス範囲に
+入っていない**と、`marketplace add` が次で失敗します。
+
+```text
+HTTPS authentication failed. ... could not read Username for
+'https://github.com': terminal prompts disabled
+```
+
+これは `GH_TOKEN` のスコープ不足ではありません。`GH_TOKEN` は環境にあります
+（`proxy-injected`）。**素の `git clone` が認可プロキシを通せない**のが理由で、
+スコープに入っているリポジトリしか引けません。
+
+```bash
+# 1. hikuzawa/claude-skills をセッションのリポジトリスコープに追加してから
+claude plugin marketplace add hikuzawa/claude-skills
+claude plugin install flutter-dev@hikuzawa-skills
+claude plugin list      # enabled になっていることを確認
+```
+
+> `/flutter-dev` というスラッシュコマンドはありません。
+> このプラグインの中身は `skills/` 4本（`ios-testflight-setup` /
+> `store-submission-check` / `cloud-dev-setup` / `flutter-release-check`）で、
+> 手で打つものではなく Claude が文脈から使います。
+> 確認は `claude plugin list` で行ってください。
+
+毎回スコープに含める設定がない限り、**新しいクラウドセッションのたびに
+この手順が要ります。** 初回セットアップの省略は、まだ実現していません。
 
 ---
 

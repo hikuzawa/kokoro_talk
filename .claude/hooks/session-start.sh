@@ -4,6 +4,13 @@
 # 手元(Windows)では何もしない。クラウド環境だけで動く。
 # 何度実行しても壊れない（導入済みなら再取得しない）。
 #
+# 判定は OS で行う（Linux なら動く）。
+# 以前は CLAUDE_CODE_REMOTE の有無で判定していたが、
+# 2026-08-30 のクラウドでの実測で、フックが走る時点ではまだこの変数が
+# 見えておらず 35ms・exit 0 で素通りしていた（＝Flutter が入らない）。
+# 対話シェルから見ると立っているので、後から確認しても気づけない。
+# 手元は Windows で uname が MINGW を返すため、OS判定で十分に区別できる。
+#
 # Flutter のバージョンは .github/workflows/*.yml から読む。
 # ここに数字を直接書くと、CIだけ上げたときに黙ってズレて
 # 「ズレたバージョンでテストが通った」という事故になる。
@@ -13,21 +20,28 @@ START_TS=$(date +%s)
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$REPO_ROOT"
 
-# --- 手元では何もしない ---------------------------------------------------
-if [ -z "${CLAUDE_CODE_REMOTE:-}" ]; then
+# --- 明示的に止めたいとき -------------------------------------------------
+if [ -n "${KOKORO_SKIP_SESSION_SETUP:-}" ]; then
+  echo "[session-start] KOKORO_SKIP_SESSION_SETUP のため何もしません。"
   exit 0
 fi
 
-# 万一 CLAUDE_CODE_REMOTE が立っていても、Linux 以外では触らない
-case "$(uname -s 2>/dev/null || echo unknown)" in
+# --- 手元(Windows)では何もしない ------------------------------------------
+# Git Bash の uname は MINGW64_NT-… を返すのでここで抜ける。
+OS_NAME="$(uname -s 2>/dev/null || echo unknown)"
+case "$OS_NAME" in
   Linux) ;;
   *)
-    echo "[session-start] Linux 以外のため何もしません。"
     exit 0
     ;;
 esac
 
 echo "[session-start] クラウド環境の準備を開始します。"
+if [ -n "${CLAUDE_CODE_REMOTE:-}" ]; then
+  echo "[session-start] 判定: Linux / CLAUDE_CODE_REMOTE あり"
+else
+  echo "[session-start] 判定: Linux（CLAUDE_CODE_REMOTE は未設定。OSで判定）"
+fi
 
 # --- CI が使っている Flutter の指定を読む ---------------------------------
 # flutter-version があればそれを、無ければ channel を使う。
@@ -140,18 +154,27 @@ fi
 # tool/*.py が App Store Connect API を叩く。
 # コンテナ同梱の Debian 版 cryptography が壊れており、
 # import cryptography は通るのに import jwt で落ちるため、入れ直す。
+#
+# --force-reinstall は使わない。既存の PyJWT を消そうとして
+# 「Cannot uninstall PyJWT ... RECORD file not found」で失敗する
+# （2026-08-30 のクラウドで実際に出た）。--ignore-installed なら
+# 消さずに上書きするので、この経路を踏まない。
 if command -v python3 >/dev/null 2>&1; then
   if ! python3 -c "import jwt" >/dev/null 2>&1; then
     echo "[session-start] Python の依存を入れ直します（cryptography / pyjwt）…"
-    python3 -m pip install --quiet --force-reinstall \
+    python3 -m pip install --quiet --ignore-installed \
       cryptography pyjwt requests pillow 2>&1 | tail -3 || \
-      python3 -m pip install --quiet --break-system-packages --force-reinstall \
+      python3 -m pip install --quiet --break-system-packages --ignore-installed \
         cryptography pyjwt requests pillow 2>&1 | tail -3 || true
   fi
   if python3 -c "import jwt" >/dev/null 2>&1; then
     echo "[session-start] Python: jwt を読み込めました。"
   else
-    echo "[session-start] !! jwt を読み込めません。tool/*.py は動きません。"
+    # クラウドからは api.appstoreconnect.apple.com が塞がれているため、
+    # ここが失敗しても実害は無い。ASC の操作はワークフロー経由。
+    echo "[session-start] 注: jwt を読み込めませんでした。"
+    echo "  クラウドでは tool/*.py はどのみち使えないので、支障はありません。"
+    echo "  App Store Connect は gh workflow run で操作します。"
   fi
 fi
 

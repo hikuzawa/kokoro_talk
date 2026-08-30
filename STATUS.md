@@ -12,6 +12,7 @@
 
 **v1.0.0（iOS・日本のみ）を TestFlight に配信済み。実機確認の結果待ち。**
 購入画面の価格がドル表記になる問題を追っている最中。
+GitHub Actions は請求上限で停止中（2026-09-01 に解消見込み）。
 
 ---
 
@@ -29,6 +30,13 @@
    （APIが無いため手作業。収集は Firebase Analytics の使用状況データのみ。
    　広告なしなので広告ID・トラッキングは「いいえ」）
 3. 審査へ提出
+
+### 待ちになっているもの
+
+| | 内容 |
+|---|---|
+| **2026-09-01** | GitHub Actions の請求上限が解消される見込み。それまで CI・iOSビルド・`Capture Screenshots` は動かない |
+| 次のクラウドセッション | フックの判定を直したので、手動実行なしに Flutter が入るかを確認する |
 
 ---
 
@@ -132,97 +140,85 @@ GitHub Codespaces 用の `.devcontainer/` も残っているが未使用。別�
 
 | 対象 | 理由 |
 |---|---|
-| `Capture Screenshots` ワークフロー | Actions の請求上限でジョブが起動しなかった。設定の問題ではない |
+| `Capture Screenshots` ワークフロー | Actions の請求上限でジョブが起動しなかった。設定の問題ではない（2026-09-01 に解消見込み） |
+| **フック修正後の自動導入** | 判定を OS に変えたが、クラウドで実際に走らせたのはまだ修正前のもの |
 | Codespaces の初回起動 | 未使用のため未確認 |
 
-### クラウド環境での Flutter 導入・`/flutter-dev`（2026-08-30 検証済み）
+Actions の請求上限は **Settings > Billing & plans** で確認する。
+macOS ランナーは消費が10倍なので、iOSビルドの回しすぎに注意。
 
-**結論: 自動では準備されない。手動での一手間が要る。**
+---
 
-**1. `session-start.sh` はセッション開始時に自動実行されるが、Flutter を導入しない**
+## クラウド環境（2026-08-30 実測）
 
-診断ログ（`hook_spawn_completed`）を見ると、SessionStart フックは起動直後
-（セッション開始から約1秒後）に **35ms・exit 0** で終わっている。
-Flutter SDK の初回取得は数十秒〜数分かかるため、この35msはスクリプト冒頭の
-`[ -z "${CLAUDE_CODE_REMOTE:-}" ] && exit 0` を通っている時間そのもの。
-つまり **フック実行の時点ではまだ `CLAUDE_CODE_REMOTE` が見えておらず、
-「手元環境」判定で即終了している**（対話シェルで後から見ると
-`CLAUDE_CODE_REMOTE=true` は立っているが、フックが走る非常に早いタイミングでは
-まだ反映されていない模様）。
+実際にクラウドセッションを開いて確認した結果。**3点とも当初の想定と違った。**
 
-このため `~/.flutter-sdk` は存在せず、`flutter --version` は
-`command not found` になっていた。**手動で `bash .claude/hooks/session-start.sh`
-を再実行したら正常に完了**（`[session-start] 完了（88 秒）`。比較対象の
-69〜79秒よりやや長いが、初回のSDK取得としては同程度）。以降は
-`flutter --version` も通る（Flutter 3.47.2 stable）。
+### 1. フックは走るが Flutter を入れていなかった → 修正済み
 
-途中 `Woah! You appear to be trying to run flutter as root.` という警告と、
-`ERROR: Cannot uninstall PyJWT 2.7.0, RECORD file not found` が出て
-`[session-start] !! jwt を読み込めません。tool/*.py は動きません。`
-になったが、これは元々 STATUS.md にある「クラウドから `tool/*.py` は実行できない」
-（`api.appstoreconnect.apple.com` が塞がれている）と同じ既知の制約の一部で、
-Flutter 導入自体は成功している。
+SessionStart フックは起動直後に **35ms・exit 0** で終わっていた。
+これは冒頭の `[ -z "${CLAUDE_CODE_REMOTE:-}" ] && exit 0` を通る時間で、
+**フックが走る時点ではまだこの変数が見えていない**（対話シェルから見ると
+`CLAUDE_CODE_REMOTE=true` が立っているので、後から確認しても気づけない）。
 
-**2. `/flutter-dev` というスキー入力補完は存在しない。想定が誤り**
-
-`flutter-dev` プラグインの中身を見ると `commands/` は無く `skills/` だけ
-（`ios-testflight-setup` / `store-submission-check` / `cloud-dev-setup` /
-`flutter-release-check` の4スキル）。つまりこれは **手で `/flutter-dev` と
-打って呼び出すものではなく、Claude が文脈から自動判断して使うスキル群**。
-「`/flutter-dev` が補完に出るか」で確認するという最初の想定自体がずれていた。
-確認するなら `claude plugin list` で `flutter-dev@hikuzawa-skills` が
-`enabled` になっているかを見るのが正しい。
-
-**3. `claude plugin list` は「無い」判定だった。原因は GH_TOKEN のスコープではなく、
-リポジトリがセッションのアクセス範囲に入っていなかったこと**
-
-セッション開始時点では `claude plugin marketplace list` が
-`No marketplaces configured` で、`.claude/settings.json` の
-`extraKnownMarketplaces` / `enabledPlugins` の宣言は**自動では反映されない**
-（診断ログの `plugins_sync_no_changes`, `had_manifest:false` からも、
-プロジェクト宣言からの自動同期は無いことが分かる）。
-
-手動で `claude plugin marketplace add hikuzawa/claude-skills` を打つと
+手動で `bash .claude/hooks/session-start.sh` を叩くと正常に完了した。
 
 ```
-Failed to add marketplace: Failed to clone marketplace repository:
+[session-start] 完了（88 秒）        比較対象: 他プロジェクト 69〜79 秒
+Flutter 3.47.2 stable
+```
+
+**判定を OS（`uname -s` が Linux か）に変えて修正済み。**
+手元は Windows で `MINGW64_NT-…` を返すため、これで十分に区別できる。
+`KOKORO_SKIP_SESSION_SETUP=1` を立てれば明示的に止められる。
+**次のクラウドセッションで、手動実行なしに入るかを確認すること。**
+
+なお `pip` の `--force-reinstall` が
+`Cannot uninstall PyJWT ... RECORD file not found` で失敗していた。
+`--ignore-installed` に変更済み（消さずに上書きするのでこの経路を踏まない）。
+これが失敗してもクラウドでは `tool/*.py` をどのみち使えないので実害は無い。
+
+### 2. `/flutter-dev` というスラッシュコマンドは存在しない
+
+`flutter-dev` プラグインの中身は `commands/` ではなく `skills/` 4本
+（`ios-testflight-setup` / `store-submission-check` / `cloud-dev-setup` /
+`flutter-release-check`）。**手で打つものではなく、Claude が文脈から使うもの。**
+「補完に出るか」で確認するという想定自体がずれていた。
+
+確認するなら次を見る。
+
+```bash
+claude plugin list      # flutter-dev@hikuzawa-skills が enabled か
+```
+
+### 3. プラグインが入らない原因は `GH_TOKEN` のスコープではない
+
+セッション開始時点で `claude plugin marketplace list` は
+`No marketplaces configured`。**`.claude/settings.json` の
+`extraKnownMarketplaces` / `enabledPlugins` は自動では反映されない。**
+
+`claude plugin marketplace add hikuzawa/claude-skills` は次で失敗した。
+
+```
 HTTPS authentication failed. ... could not read Username for
 'https://github.com': terminal prompts disabled
 ```
 
-で失敗した。`GH_TOKEN` 自体は環境にあるが（値は `proxy-injected`）、
-このリポジトリはこのセッションの GitHub アクセス範囲（`hikuzawa/kokoro_talk`
-のみ）に入っておらず、素の `git clone` では認可プロキシを通せない。
+`GH_TOKEN` は環境にある（`proxy-injected`）。原因は
+**`hikuzawa/claude-skills` がこのセッションの GitHub アクセス範囲
+（`hikuzawa/kokoro_talk` のみ）に入っていなかったこと**で、
+素の `git clone` では認可プロキシを通せない。
 
-`hikuzawa/claude-skills` をセッションのリポジトリスコープに明示的に追加
-（Claude Code Remote の `add_repo` 相当の操作）した**後**に同じコマンドを
-打ち直すと成功した：
+リポジトリをセッションスコープに追加した**後**なら通る。
 
+```bash
+# 1. hikuzawa/claude-skills をセッションのリポジトリスコープに追加してから
+claude plugin marketplace add hikuzawa/claude-skills
+claude plugin install flutter-dev@hikuzawa-skills
+claude plugin list      # enabled になっていることを確認
 ```
-√ Successfully added marketplace: hikuzawa-skills (declared in user settings)
-```
 
-続けて `claude plugin install flutter-dev@hikuzawa-skills` も成功し、
-`claude plugin list` で `enabled` と表示されるようになった。
-
-**つまり STATUS.md が想定していた「`GH_TOKEN` に Contents: Read が足りない」
-という原因ではなく、「このクラウドセッションはあらかじめスコープに入っている
-リポジトリしか git 認証できない」という、より根本的な制約だった。**
-`hikuzawa/claude-skills` を毎回このスコープに含める設定がない限り、
-新しいクラウドセッションを開くたびに同じ手順（リポジトリをスコープに追加 →
-`marketplace add` → `plugin install`）が要る。`/flutter-dev` 経由での
-「各プロジェクトの初回セットアップの省略」は、現状のセッション種別では
-自動化しきれていない。
-
-**次にやるなら**: 新しいクラウドセッションを開始するたび毎回
-「1) `bash .claude/hooks/session-start.sh` を明示的に一度叩く、
-2) `claude-skills` リポジトリをセッションスコープに追加してから
-`marketplace add` → `plugin install` する」を session-start.sh 側の手順書
-（このファイルか `docs/7_cloud_dev.md`）に明記しておくと、次のセッションで
-迷わずに済む。
-
-Actions の請求上限は **Settings > Billing & plans** で確認する。
-macOS ランナーは消費が10倍なので、iOSビルドの回しすぎに注意。
+**毎回このスコープに含める設定がない限り、新しいクラウドセッションのたびに
+この手順が要る。** 「初回セットアップをクラウドで省く」は現状まだ実現していない。
 
 ---
 
