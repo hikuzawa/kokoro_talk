@@ -113,9 +113,9 @@ const String _privacyPolicyText = '''
 本アプリは、意思伝達に支援が必要なお子様とその保護者・支援者の方の利用を想定しています。設定・課金・分析機能には保護者確認（計算問題）を設けており、お子様が誤って操作できないようにしています。
 
 ■ 7. お問い合わせ
-本ポリシーに関するお問い合わせは、下記までご連絡ください。
+本ポリシーに関するお問い合わせは、下記のサポートページからご連絡ください。
 
-${AppConfig.supportEmail}
+${AppConfig.supportUrl}
 
 ■ 8. 本ポリシーの変更
 本ポリシーの内容は、必要に応じて変更されることがあります。重要な変更を行う場合は、アプリ内またはストアの説明文にてお知らせします。
@@ -149,7 +149,7 @@ const String _termsOfUseText = '''
 本規約の解釈にあたっては、日本法を準拠法とします。
 
 ■ お問い合わせ
-${AppConfig.supportEmail}
+サポートページ: ${AppConfig.supportUrl}
 ''';
 
 const String _purchaseTermsText = '''
@@ -190,5 +190,5 @@ ${AppConfig.premiumFallbackPriceLabel}（税込）／ 買い切り（1回限り�
 お使いの環境に合うかご確認のうえ、ご購入をご検討ください。
 
 ■ お問い合わせ
-${AppConfig.supportEmail}
+サポートページ: ${AppConfig.supportUrl}
 ''';

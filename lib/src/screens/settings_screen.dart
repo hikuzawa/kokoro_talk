@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../config/app_config.dart';
 import '../services/purchase_service.dart';
@@ -99,6 +100,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                     ),
+                    if (!isPrem && premium.product != null && !premium.isJapaneseYen) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        '※ 価格が日本円で表示されていない場合は、端末にサインインしている '
+                        'Apple ID の国・地域が日本以外になっています。'
+                        '「設定 > ご自身の名前 > メディアと購入」からご確認ください。',
+                        style: TextStyle(fontSize: 11, color: Colors.orange, height: 1.5),
+                      ),
+                    ],
                     if (premium.errorMessage != null && !isPrem) ...[
                       const SizedBox(height: 12),
                       Text(
@@ -524,12 +534,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// お問い合わせ先メールアドレスをクリップボードへコピーします。
-  Future<void> _copySupportEmail() async {
-    await Clipboard.setData(const ClipboardData(text: AppConfig.supportEmail));
+  /// サポートページをブラウザで開きます。
+  ///
+  /// 開けなかった場合に備えて、URLをクリップボードへコピーする導線も用意します。
+  Future<void> _openSupportPage() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final uri = Uri.parse(AppConfig.supportUrl);
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (opened) return;
+    } catch (e) {
+      debugPrint('Failed to open support page: $e');
+    }
+
+    await Clipboard.setData(const ClipboardData(text: AppConfig.supportUrl));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('メールアドレスをコピーしました。')),
+    messenger.showSnackBar(
+      const SnackBar(content: Text('ページを開けなかったため、URLをコピーしました。')),
     );
   }
 
@@ -708,11 +729,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         onTap: () => LegalScreen.open(context, LegalDocument.purchaseTerms),
                       ),
                       _buildSettingTile(
-                        icon: Icons.mail_outline,
-                        title: 'お問い合わせ',
-                        subtitle: AppConfig.supportEmail,
-                        trailing: const Icon(Icons.copy_outlined),
-                        onTap: _copySupportEmail,
+                        icon: Icons.help_outline,
+                        title: 'お問い合わせ・よくある質問',
+                        subtitle: 'サポートページを開きます',
+                        trailing: const Icon(Icons.open_in_new),
+                        onTap: _openSupportPage,
                       ),
                       const SizedBox(height: 8),
                       Center(

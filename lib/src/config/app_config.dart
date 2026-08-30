@@ -15,7 +15,11 @@ class AppConfig {
 
   /// 画面表示用のバージョン。pubspec.yaml の `version:` と一致させてください。
   static const String appVersion = '1.0.0';
-  static const String supportEmail = 'aito.hikuzawa@gmail.com';
+  /// お問い合わせ先。
+  ///
+  /// アプリ内にメールアドレスを直接載せると、そのまま公開情報になってしまうため、
+  /// 問い合わせはサポートページ経由に一本化しています。
+  static const String supportUrl = 'https://hikuzawa.github.io/kokorotalk-support.html';
 
   /// ストア掲載に使用するプライバシーポリシーの公開URL。
   /// App Store Connect / Google Play Console への登録にも同じURLを使用します。

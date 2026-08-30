@@ -69,8 +69,32 @@ class PremiumController extends ChangeNotifier {
   bool get isBusy =>
       _status == PurchaseFlowStatus.loading || _status == PurchaseFlowStatus.purchasing;
 
-  /// 画面に表示する価格。ストアから取得できた場合はその表記を優先します。
-  String get priceLabel => _product?.price ?? AppConfig.premiumFallbackPriceLabel;
+  /// 画面に表示する価格。
+  ///
+  /// ストアから取得できた価格をそのまま表示します。
+  /// これは StoreKit がサインイン中のアカウントの国に合わせて整形した文字列なので、
+  /// アカウントの国が日本以外なら、その国の通貨で表示されます
+  /// （実際に請求される金額と一致させるため、通貨を勝手に置き換えることはしません）。
+  ///
+  /// 日本円のときだけ、日本での一般的な表記に合わせて「600円」の形にします。
+  String get priceLabel {
+    final product = _product;
+    if (product == null) return AppConfig.premiumFallbackPriceLabel;
+
+    if (product.currencyCode.toUpperCase() == 'JPY') {
+      final amount = product.rawPrice;
+      final rounded = amount.roundToDouble();
+      final text = amount == rounded
+          ? rounded.toInt().toString()
+          : amount.toString();
+      return '$text円';
+    }
+
+    return product.price;
+  }
+
+  /// 表示中の価格が日本円かどうか（案内文の出し分けに使用）。
+  bool get isJapaneseYen => _product?.currencyCode.toUpperCase() == 'JPY';
 
   /// ストアの購読を開始し、商品情報を取得します。
   Future<void> init() async {
