@@ -314,7 +314,9 @@ def update_version_localization(client: AscClient, version_id: str, dry_run: boo
 # スクリーンショット
 # --------------------------------------------------------------------------
 
-def upload_screenshots(client: AscClient, version_id: str, dry_run: bool) -> None:
+def upload_screenshots(
+    client: AscClient, version_id: str, dry_run: bool, replace: bool = False
+) -> None:
     localizations = client.get_all(
         f'/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations'
     )
@@ -345,9 +347,14 @@ def upload_screenshots(client: AscClient, version_id: str, dry_run: bool) -> Non
             current = client.get_all(
                 f"/v1/appScreenshotSets/{screenshot_set['id']}/appScreenshots"
             )
-            if current:
+            if current and not replace:
                 log(f'  {display_type}: 登録済み（{len(current)}枚）のためスキップします。')
                 continue
+            if current and replace:
+                log(f'  {display_type}: 既存の{len(current)}枚を差し替えます。')
+                if not dry_run:
+                    for shot in current:
+                        client.request('DELETE', f"/v1/appScreenshots/{shot['id']}")
 
         log(f'  {display_type}: {len(images)}枚を登録します（{folder}）')
         if dry_run:
@@ -418,6 +425,11 @@ def upload_screenshots(client: AscClient, version_id: str, dry_run: bool) -> Non
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dry-run', action='store_true', help='変更せず現状だけ表示します。')
+    parser.add_argument(
+        '--replace-screenshots',
+        action='store_true',
+        help='登録済みのスクリーンショットを削除してから入れ直します。',
+    )
     args = parser.parse_args()
 
     try:
@@ -442,7 +454,9 @@ def main() -> int:
         update_version_localization(client, version['id'], args.dry_run)
 
         log('\n[4] スクリーンショット')
-        upload_screenshots(client, version['id'], args.dry_run)
+        upload_screenshots(
+            client, version['id'], args.dry_run, replace=args.replace_screenshots
+        )
 
         log('\n完了しました。')
         return 0

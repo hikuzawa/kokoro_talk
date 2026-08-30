@@ -9,6 +9,10 @@ on:
         description: '確認のみ（登録せず、現在の状態だけ表示）'
         type: boolean
         default: true
+      replace_screenshots:
+        description: '登録済みのスクリーンショットを差し替える'
+        type: boolean
+        default: false
 
 jobs:
   setup_metadata:
@@ -31,8 +35,11 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ISSUER: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER }}
           APP_STORE_CONNECT_API_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_API_KEY_CONTENT }}
         run: |
+          ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then
-            python tool/setup_app_metadata.py --dry-run
-          else
-            python tool/setup_app_metadata.py
+            ARGS="--dry-run"
           fi
+          if [ "${{ inputs.replace_screenshots }}" = "true" ]; then
+            ARGS="$ARGS --replace-screenshots"
+          fi
+          python tool/setup_app_metadata.py $ARGS
