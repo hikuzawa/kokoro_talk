@@ -73,18 +73,28 @@ AGE_RATING = {
 
 
 def setup_price(client: AscClient, app_id: str, dry_run: bool) -> None:
-    existing = client.get_all(f'/v1/apps/{app_id}/appPriceSchedule')
-    if existing:
-        log('  価格は設定済みです。')
-        return
+    """アプリ本体の価格を「無料・基準地域は日本」に設定します。
 
+    基準地域が日本以外のままだと、その国の通貨が基準として扱われます。
+    「設定済みかどうか」だけでなく、基準地域まで確認します。
+    """
+    current_base = None
     try:
-        schedule = client.request('GET', f'/v1/apps/{app_id}/appPriceSchedule')
-        if schedule.get('data'):
-            log('  価格は設定済みです。')
-            return
+        payload = client.request(
+            'GET',
+            f'/v1/apps/{app_id}/appPriceSchedule',
+            params={'include': 'baseTerritory'},
+        )
+        for item in payload.get('included', []):
+            if item.get('type') == 'territories':
+                current_base = item.get('id')
     except AscError:
         pass
+
+    log(f'  現在の基準地域: {current_base}')
+    if current_base == BASE_TERRITORY:
+        log('  設定済みです。')
+        return
 
     points = client.get_all(
         f'/v1/apps/{app_id}/appPricePoints',
@@ -98,7 +108,7 @@ def setup_price(client: AscClient, app_id: str, dry_run: bool) -> None:
         available = sorted({p.get('attributes', {}).get('customerPrice') for p in points})
         raise AscError(f'無料の価格ポイントが見つかりません。候補: {list(available)[:10]}')
 
-    log(f'  価格を「無料」に設定します。')
+    log(f'  基準地域を {BASE_TERRITORY}、価格を「無料」に設定します。')
     if dry_run:
         return
 
