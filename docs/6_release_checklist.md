@@ -216,6 +216,36 @@ adb shell wm size reset && adb shell wm density reset
 
 ---
 
+### A-9. APIでは埋まらず、提出直前に判明した項目（2026-09-01 追記）
+
+`reviewSubmissionItems` に追加しようとして「この資源は審査できない」と
+返されたときは、次を疑う。**画面上はどれも空欄に見えない。**
+
+| 項目 | 症状 | 確認方法 |
+|---|---|---|
+| **copyright** | バージョンが `not in valid state` | `GET /v1/appStoreVersions/{id}` の `copyright` が `None` |
+| **審査の連絡先** | 同上 | `GET /v1/appStoreVersions/{id}/appStoreReviewDetail` が `data: null`（リソースごと無い） |
+| **配信する国・地域** | 審査は通るがストアに並ばない | `GET /v1/apps/{id}/appAvailabilityV2` が **404**。設定済みなら200 |
+| **バージョンにビルド未紐づけ** | 同上 | `GET /v1/appStoreVersions/{id}/build` が `null` |
+
+**切り分けは、提出実績のあるアプリと属性を突き合わせるのが速い。**
+同じアカウントの公開済みアプリで同じエンドポイントを叩き、
+値が入っている項目・404 にならない項目と比較する。
+「404 だから API が使えない」ではなく「未設定だから404」のことがある。
+
+### A-10. 課金商品は API 単独では審査に出せない
+
+`POST /v1/inAppPurchaseSubmissions` は、**最初のバージョンではまだ**
+409（`not in a valid state`）になる。`reviewSubmissionItems` にも
+`inAppPurchase` 系の関連は無い。
+
+つまり **API で作った提出物には、バージョンしか入らない。**
+そのまま提出すると Guideline 2.1(b)（IAPが審査に含まれていない）になる。
+
+**最初のバージョンは、App Store Connect の画面から提出する。**
+「審査用に追加」の画面で、提出準備完了の項目に
+**バージョンと課金商品の両方が並んでいること**を目視してから押す。
+
 ## B. ストア申請フォームの回答
 
 ### B-1. Apple App Store（v1.0 の提出先）
