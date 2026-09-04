@@ -47,6 +47,65 @@ SOURCES: dict[str, dict[str, tuple[int, int]]] = {
     },
 }
 
+# Android のシステムUI（ステータスバー・ジェスチャーバー）を消す範囲。
+#
+# Apple のガイドライン 2.3.10 は、iOS以外のステータスバーが写った
+# スクリーンショットを認めない。2026-09-01 にこれで却下された。
+# エミュレータで撮っているため、時刻・電波・電池と下部のバーが Android のものになる。
+#
+# 値は実測（`board.png` を走査して求めた帯の位置）:
+#   1320x2868  ステータスバーのアイコン y=64〜103 / アプリバーの中身 y=228〜
+#              下部のバー y=2826〜2837 / タブの文字 y=2730〜2765
+#   2048x2732  アイコン y=67〜92 / アプリバー y=200〜
+#              下部のバー y=2696〜2703 / タブの文字 y=2623〜2647
+SYSTEM_UI: dict[tuple[int, int], tuple[int, int]] = {
+    (1320, 2868): (150, 78),   # (上から消す高さ, 下から消す高さ)
+    (2048, 2732): (140, 68),
+}
+
+
+def strip_system_ui(image: 'Image.Image', label: str) -> 'Image.Image':
+    """上下のシステムUIを、隣接する背景色で塗りつぶします。
+
+    切り取って詰めるのではなく塗るだけなので、寸法も本体の位置も変わりません。
+
+    **消す前に、その範囲に本当にシステムUIがあるかを確かめます。**
+    確認せずに塗ると、アプリ自身のUIを消してしまっても気づけません。
+    """
+    size = image.size
+    bands = SYSTEM_UI.get(size)
+    if bands is None:
+        print(f'  {label}: 消す範囲が未定義のサイズ {size} のため、そのまま使います。')
+        return image
+
+    top_h, bottom_h = bands
+    width, height = size
+    pixels = image.convert('RGB').load()
+
+    def has_content(y0: int, y1: int) -> bool:
+        """その帯に、背景でない画素があるか。"""
+        for y in range(y0, y1):
+            for x in range(0, width, 2):
+                if sum(pixels[x, y]) < 600:
+                    return True
+        return False
+
+    result = image.copy()
+    from PIL import ImageDraw
+    draw = ImageDraw.Draw(result)
+
+    for name, (y0, y1) in (('上', (0, top_h)), ('下', (height - bottom_h, height))):
+        if not has_content(y0, y1):
+            print(f'  {label}: {name}の範囲に消すものがありません（撮り方が変わった可能性）。')
+            continue
+        # 帯のすぐ内側の色を拾う。白決め打ちにするとテーマ変更で破綻する。
+        sample_y = y1 + 2 if name == '上' else y0 - 3
+        sample_y = max(0, min(height - 1, sample_y))
+        bg = pixels[width // 2, sample_y]
+        draw.rectangle([0, y0, width, y1], fill=bg)
+    return result
+
+
 # 提出時の並び順（この順にファイル名を付け替えます）
 ORDER = [
     'board',
@@ -80,11 +139,23 @@ def main() -> int:
 
             for index, name in enumerate(names, start=1):
                 image = Image.open(sources[name]).convert('RGB')
+                # システムUIは元の解像度のまま消す（縮小後だと帯の位置がずれる）
+                image = strip_system_ui(image, f'{raw_name}/{name}')
                 if image.size != size:
                     image = image.resize(size, Image.LANCZOS)
                 out_path = out_dir / f'{index:02d}_{name}.png'
                 image.save(out_path, 'PNG')
                 print(f'{label}/{out_path.name}  {image.size}')
+
+    # 課金商品の審査用スクリーンショットも同じ処理を通す。
+    # 公開はされないが審査員が見るもので、Android のUIが写ったままだった。
+    iap_dir = ROOT / 'iap_review'
+    if iap_dir.is_dir():
+        for path in sorted(iap_dir.glob('*.png')):
+            image = Image.open(path).convert('RGB')
+            cleaned = strip_system_ui(image, f'iap_review/{path.stem}')
+            cleaned.save(path, 'PNG')
+            print(f'iap_review/{path.name}  {cleaned.size}')
 
     return 0
 
