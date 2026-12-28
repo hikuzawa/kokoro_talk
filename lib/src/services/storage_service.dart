@@ -383,4 +383,30 @@ class StorageService {
     final box = Hive.box(_settingsBoxName);
     await box.put('selected_tts_voice', voiceName);
   }
+
+  /// 保護者確認後の設定画面を開いた累計回数を取得します。
+  int getSettingsOpenCount() {
+    final box = Hive.box(_settingsBoxName);
+    return (box.get('settings_open_count', defaultValue: 0) as num).toInt();
+  }
+
+  /// 保護者確認後の設定画面を開いた回数を1増やして返します。
+  Future<int> incrementSettingsOpenCount() async {
+    final box = Hive.box(_settingsBoxName);
+    final next = getSettingsOpenCount() + 1;
+    await box.put('settings_open_count', next);
+    return next;
+  }
+
+  /// レビュー依頼ダイアログを最後に要求したエポックミリ秒を取得します。
+  int getReviewLastRequestedMs() {
+    final box = Hive.box(_settingsBoxName);
+    return (box.get('review_last_requested_ms', defaultValue: 0) as num).toInt();
+  }
+
+  /// レビュー依頼ダイアログを最後に要求したエポックミリ秒を保存します。
+  Future<void> saveReviewLastRequestedMs(int epochMs) async {
+    final box = Hive.box(_settingsBoxName);
+    await box.put('review_last_requested_ms', epochMs);
+  }
 }

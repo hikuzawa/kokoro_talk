@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../config/app_config.dart';
 import '../services/purchase_service.dart';
+import '../services/review_service.dart';
 import '../services/storage_service.dart';
 import '../services/tts_service.dart';
 import '../providers/theme_provider.dart';
@@ -48,6 +49,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _speechPitch = _storageService.getSpeechPitch();
       _isLoading = false;
     });
+
+    // 保護者確認通過後の設定画面でのみ、静かにレビューを依頼する（絵カード画面には出さない）
+    ReviewService(_storageService).maybeRequestReview();
   }
 
   /// プレミアム（買い切り）のご案内ダイアログ。
@@ -730,6 +734,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         title: 'ココロプレミアムの購入について',
                         subtitle: '料金・購入の復元・返金のご案内',
                         onTap: () => LegalScreen.open(context, LegalDocument.purchaseTerms),
+                      ),
+                      _buildSettingTile(
+                        icon: Icons.star_rate_outlined,
+                        title: 'アプリをレビューで応援する',
+                        subtitle: 'App Store でご感想をお寄せください',
+                        trailing: const Icon(Icons.open_in_new),
+                        onTap: () => ReviewService(_storageService).openStoreReview(),
                       ),
                       _buildSettingTile(
                         icon: Icons.help_outline,

@@ -14,7 +14,8 @@ class AppConfig {
   static const String appName = 'こころトーク';
 
   /// 画面表示用のバージョン。pubspec.yaml の `version:` と一致させてください。
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.1';
+  static const String appStoreId = '6784210222';
   /// お問い合わせ先。
   ///
   /// アプリ内にメールアドレスを直接載せると、そのまま公開情報になってしまうため、
