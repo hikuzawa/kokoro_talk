@@ -49,9 +49,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _speechPitch = _storageService.getSpeechPitch();
       _isLoading = false;
     });
-
-    // 保護者確認通過後の設定画面でのみ、静かにレビューを依頼する（絵カード画面には出さない）
-    ReviewService(_storageService).maybeRequestReview();
   }
 
   /// プレミアム（買い切り）のご案内ダイアログ。

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../services/review_service.dart';
+import '../services/storage_service.dart';
 import 'comm_board_screen.dart';
 import 'parent_gate_screen.dart';
 import 'settings_screen.dart';
@@ -28,15 +31,23 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   ];
 
   Future<void> _onItemTapped(int index) async {
+    var justPassedGate = false;
     if (index == _settingsIndex && !_isParentVerified) {
       final passed = await ParentGateScreen.show(context);
       if (!passed) return;
       _isParentVerified = true;
+      justPassedGate = true;
     }
 
+    if (!mounted) return;
     setState(() {
       _selectedIndex = index;
     });
+
+    if (justPassedGate) {
+      ReviewService(Provider.of<StorageService>(context, listen: false))
+          .maybeRequestReview();
+    }
   }
 
   @override
