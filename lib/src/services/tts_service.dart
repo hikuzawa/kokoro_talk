@@ -29,8 +29,10 @@ class TtsService {
   };
 
   final FlutterTts _flutterTts = FlutterTts();
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  AudioPlayer? _audioPlayer;
   final StorageService _storageService;
+
+  AudioPlayer _getOrCreatePlayer() => _audioPlayer ??= AudioPlayer();
 
   /// manifest.json から読み込んだ { characterId: { cardId: 'voices/...' } }
   Map<String, Map<String, String>> _bundledVoiceFiles = {};
@@ -50,7 +52,7 @@ class TtsService {
             IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
           ],
         );
-        await _audioPlayer.setAudioContext(
+        await _getOrCreatePlayer().setAudioContext(
           AudioContext(
             iOS: AudioContextIOS(
               category: AVAudioSessionCategory.playback,
@@ -221,10 +223,11 @@ class TtsService {
 
   Future<bool> _playBundledAsset(String assetRelPath, double speechRate) async {
     try {
-      await _audioPlayer.play(AssetSource(assetRelPath));
+      final player = _getOrCreatePlayer();
+      await player.play(AssetSource(assetRelPath));
       final playbackRate = playbackRateFromSpeechRate(speechRate);
       if ((playbackRate - 1.0).abs() > 0.04) {
-        await _audioPlayer.setPlaybackRate(playbackRate);
+        await player.setPlaybackRate(playbackRate);
       }
       return true;
     } catch (e) {
@@ -235,10 +238,13 @@ class TtsService {
 
   /// 読み上げ・再生中の音声を停止します。
   Future<void> stop() async {
-    try {
-      await _audioPlayer.stop();
-    } catch (e) {
-      debugPrint('Error stopping audio player: $e');
+    final player = _audioPlayer;
+    if (player != null) {
+      try {
+        await player.stop();
+      } catch (e) {
+        debugPrint('Error stopping audio player: $e');
+      }
     }
     try {
       await _flutterTts.stop();
