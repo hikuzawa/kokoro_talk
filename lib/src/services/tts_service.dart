@@ -199,7 +199,13 @@ class TtsService {
     await stop();
 
     final charId = resolveCharacterId(selectedVoice);
-    final previewPath = charId != null ? _bundledVoiceFiles[charId]?['_preview'] : null;
+    String? previewPath;
+    if (charId != null) {
+      final charFiles = _bundledVoiceFiles[charId];
+      if (charFiles != null) {
+        previewPath = charFiles['_preview'];
+      }
+    }
     if (previewPath != null) {
       final played = await _playBundledAsset(previewPath, rate);
       if (played) return;
@@ -265,10 +271,10 @@ class TtsService {
   Future<List<String>> getAvailableJapaneseVoices() async {
     try {
       final grouped = await _getGroupedJapaneseVoices();
-      final combined = <String>[
-        ...(grouped['female'] ?? const []),
-        ...(grouped['male'] ?? const []),
-      ].toSet().toList();
+      final combined = <String>{
+        ...(grouped['female'] ?? const <String>[]),
+        ...(grouped['male'] ?? const <String>[]),
+      }.toList();
       if (combined.isEmpty) {
         combined.add('標準音声（システムデフォルト）');
       }
