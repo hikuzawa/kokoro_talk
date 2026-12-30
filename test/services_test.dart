@@ -5,6 +5,7 @@ import 'test_support.dart';
 import 'package:hive/hive.dart';
 import 'package:kokoro_talk/src/models/card_model.dart';
 import 'package:kokoro_talk/src/services/storage_service.dart';
+import 'package:kokoro_talk/src/services/tts_service.dart';
 
 void main() {
   // Flutterのバインディング初期化
@@ -123,6 +124,39 @@ void main() {
       // 5. 選択TTSボイスの保存
       await storageService.saveSelectedTtsVoice('ja-jp-x-female-local');
       expect(storageService.getSelectedTtsVoice(), 'ja-jp-x-female-local');
+    });
+
+    test('TtsServiceの同梱音声解決と速度マッピングが正しく動くこと', () {
+      expect(TtsService.resolveCharacterId(null), 'oneesan');
+      expect(TtsService.resolveCharacterId('oniisan'), 'oniisan');
+      expect(TtsService.resolveCharacterId(TtsService.systemVoiceId), null);
+      expect(TtsService.resolveCharacterId('ja-jp-x-female-local'), null);
+
+      expect(TtsService.playbackRateFromSpeechRate(0.5), closeTo(0.95, 0.01));
+      expect(TtsService.playbackRateFromSpeechRate(0.25), closeTo(0.7, 0.01));
+      expect(TtsService.playbackRateFromSpeechRate(1.0), closeTo(1.45, 0.01));
+
+      final tts = TtsService(storageService);
+      tts.debugSetBundledVoices({
+        'oneesan': {'preset_basic_yes': 'voices/oneesan/preset_basic_yes.mp3'},
+        'oniisan': {'preset_basic_yes': 'voices/oniisan/preset_basic_yes.mp3'},
+      });
+      expect(
+        tts.resolveBundledAssetPath(text: 'はい', cardId: 'preset_basic_yes', selectedVoice: null),
+        'voices/oneesan/preset_basic_yes.mp3',
+      );
+      expect(
+        tts.resolveBundledAssetPath(text: 'はい', selectedVoice: 'oniisan'),
+        'voices/oniisan/preset_basic_yes.mp3',
+      );
+      expect(
+        tts.resolveBundledAssetPath(text: 'カスタムカード', cardId: 'user_1', selectedVoice: 'oniisan'),
+        null,
+      );
+      expect(
+        tts.resolveBundledAssetPath(text: 'はい', cardId: 'preset_basic_yes', selectedVoice: TtsService.systemVoiceId),
+        null,
+      );
     });
   });
 }

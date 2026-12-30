@@ -93,8 +93,8 @@ class _CommBoardScreenState extends State<CommBoardScreen> with SingleTickerProv
 
     // 音声読み上げ設定の連動 (無料・有料問わず設定に従う)
     if (isAutoRead) {
-      // 即座に日本語で音声読み上げ
-      await _ttsService.speak(card.name);
+      // プリセットカードは同梱リアル音声を最優先で再生（カスタムカードはOS高品質TTS）
+      await _ttsService.speak(card.name, cardId: card.id);
     }
 
     // ハプティクスフィードバック（振動）設定の連動 (無料・有料問わず設定に従う)

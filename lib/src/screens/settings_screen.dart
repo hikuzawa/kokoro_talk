@@ -392,51 +392,73 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// 日本語話者ボイス選択ダイアログ (プレミアム専用)
+  /// 日本語話者ボイス選択ダイアログ（タップで即試聴＆保存）
   void _showTtsVoiceDialog() {
-    final selectedVoice = _storageService.getSelectedTtsVoice();
+    String? selectedVoice = _storageService.getSelectedTtsVoice();
 
     showDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('こえのキャラクター選択', style: TextStyle(fontWeight: FontWeight.bold)),
-          content: SizedBox(
-            width: double.maxFinite,
-            height: 300,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                _buildVoiceRadioTile('標準音声（システムデフォルト）', null, selectedVoice),
-                _buildVoiceRadioTile('おねえさんのこえ (高い女性の声)', 'oneesan', selectedVoice),
-                _buildVoiceRadioTile('おにいさんのこえ (少し低い男性の声)', 'oniisan', selectedVoice),
-                _buildVoiceRadioTile('アニメ声 (かわいい高い声)', 'anime', selectedVoice),
-                _buildVoiceRadioTile('落ち着いたお兄さん (低い男性の声)', 'ojisan', selectedVoice),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('キャンセル'),
-            ),
-          ],
-        );
-      },
-    );
-  }
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            Widget tile(String title, String subtitle, String? value) {
+              return RadioListTile<String?>(
+                title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+                value: value,
+                groupValue: selectedVoice,
+                activeColor: Theme.of(context).primaryColor,
+                onChanged: (val) async {
+                  setDialogState(() => selectedVoice = val);
+                  await _ttsService.updateVoice(val);
+                  await _ttsService.previewVoice(val);
+                  if (mounted) setState(() {});
+                },
+              );
+            }
 
-  Widget _buildVoiceRadioTile(String label, String? value, String? groupValue) {
-    return RadioListTile<String?>(
-      title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-      value: value,
-      groupValue: groupValue,
-      activeColor: Theme.of(context).primaryColor,
-      onChanged: (val) async {
-        final navigator = Navigator.of(context);
-        await _ttsService.updateVoice(val);
-        navigator.pop();
-        setState(() {});
+            return AlertDialog(
+              title: const Text('こえのキャラクター選択', style: TextStyle(fontWeight: FontWeight.bold)),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'タップすると声のサンプルが流れます。プリセット絵カードは自然なリアル音声で再生されます。',
+                        style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                      const SizedBox(height: 8),
+                      tile('おねえさんのこえ（おすすめ）', '明るくやさしい女性の声', 'oneesan'),
+                      tile('おにいさんのこえ', 'さわやかな男性の声', 'oniisan'),
+                      tile('かわいいこえ', '明るく高めの親しみやすい声', 'anime'),
+                      tile('おちついたこえ', 'あたたかい低めの男性の声', 'ojisan'),
+                      tile('端末の標準TTS', 'OSに組み込まれた読み上げ音声を使用', TtsService.systemVoiceId),
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Text(
+                          '音声合成：VOICEVOX Nemo',
+                          style: TextStyle(fontSize: 11, color: Colors.black45),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    _ttsService.stop();
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: const Text('けってい'),
+                ),
+              ],
+            );
+          },
+        );
       },
     );
   }
