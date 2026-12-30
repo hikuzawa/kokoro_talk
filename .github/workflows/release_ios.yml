@@ -20,6 +20,7 @@ jobs:
   release-ios:
     name: Build & Release iOS App to TestFlight
     runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 25
 
     steps:
       # 1. コードのチェックアウト
