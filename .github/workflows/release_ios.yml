@@ -6,11 +6,20 @@ on:
   #     - main
   # GitHubコンソールから手動での実行も可能にします
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'macOS runner (macos-latest が混雑時のみ macos-15-intel を選択)'
+        required: false
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-15-intel
 
 jobs:
   release-ios:
     name: Build & Release iOS App to TestFlight
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
 
     steps:
       # 1. コードのチェックアウト
